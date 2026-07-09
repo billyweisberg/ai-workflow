@@ -1,0 +1,32 @@
+<!-- ai-workflow:operating-model -->
+## Operating model
+
+This project uses an **Architect / Builder / Researcher** workflow — see `docs/OPERATING-MODEL.md`.
+
+- **Architect** reviews Builder PRs, runs the gates independently, reads the diff, merges clean ones, and writes
+  the next handoff. **Does NOT write feature code.**
+- **Builders** do one scoped sub-phase per session, then **stop for review**. They flag design decisions for
+  sign-off rather than silently choosing, and never simplify below spec.
+- **Researchers** do bounded, read-only investigations and return a structured synthesis (no code).
+
+Each role runs in its **own session**. State lives in the repo, not in any session.
+
+## Gates (every PR)
+
+- Build/test: `{{TEST_CMD}}`. "Green" = full suite passes, 0 failed.
+- **Load-bearing invariants that must never silently break:**
+  {{INVARIANTS}}
+- Branch per sub-phase off `main`; one PR per unit.
+- The Architect **runs the gates and reads the diff** before merging — never trusts the PR summary.
+- Scope fence: paths that must not change are asserted diff-empty
+  (`./scripts/scope-check.sh main <path>...`).
+- When a deliverable has no external ground truth, require an **independent cross-check** — expected values
+  hand-derived or reference-produced, never read off the code under test.
+
+## State
+
+- **Current status + next action:** `{{STATE_DOC}}` — update it on every merge. This is the cold-handoff
+  mechanism; a fresh Architect session reads it and continues.
+- **Phased plan + decision log:** `{{TRACKER_DOC}}`.
+- **Review checklist:** `docs/REVIEW-CHECKLIST.md`.
+<!-- /ai-workflow:operating-model -->
