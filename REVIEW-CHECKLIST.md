@@ -42,6 +42,24 @@ Keep this open while reviewing. **Run and read — never trust the PR summary.**
 
 ---
 
+## Reviewing a Tester PR (the oracle-light gate applies hardest here)
+A Tester produces the *checks*, so "the tests pass" proves nothing on its own. Verify:
+- [ ] **Expected values are independently grounded** — hand-derived, spec-derived, or reference-produced —
+      **never** read off the code under test. (A test that asserts current output is a change-detector, not a
+      correctness test.)
+- [ ] Each test is **labeled**: correctness-test vs. regression-pin. Pins are fine; they must not masquerade as
+      correctness proofs.
+- [ ] The harness **actually exercises the system** (drives real entry points / real assembled components), not
+      mocks all the way down.
+- [ ] **Synthetic data is deterministic** (seeded); assertions don't depend on timing or ordering.
+- [ ] The **findings report is honest** — real numbers, failures and marginal/flaky results included, not
+      smoothed to green. A failing test that exposes a real bug is a *success*.
+- [ ] Any **test seam** added to the product is minimal and flagged; a larger seam is a Builder task, not the
+      Tester's.
+- [ ] **Product bugs are reported, not fixed** — the Tester surfaces them; the Architect assigns a Builder.
+
+---
+
 ## If it's not clean
 Report the findings plainly — what failed, with the output. Don't merge and don't paper over it. A rejected PR
 with a precise finding is a better outcome than a merged one with a hidden defect.

@@ -1,7 +1,7 @@
 # ai-workflow
 
-A portable **Architect / Builder / Researcher** operating model for building software with an LLM across long
-efforts — without drowning in context.
+A portable **Architect / Builder / Researcher / Tester** operating model for building software with an LLM
+across long efforts — without drowning in context.
 
 It has carried a real .NET project through 30+ reviewed, merged sub-phases with a correctness gate that never
 broke. This repo packages it so you can drop it into any codebase in about two minutes.
@@ -29,8 +29,8 @@ fresh session to start your first Architect. That's it.
 
 ## The idea in three lines
 
-1. **Role separation across sessions.** Architect / Builder / Researcher, each in its *own* session. No single
-   session carries everything — this is the context-management move.
+1. **Role separation across sessions.** Architect / Builder / Researcher / Tester, each in its *own* session. No
+   single session carries everything — this is the context-management move.
 2. **Small–verifiable–reviewed rhythm.** Every unit is small, has a hard gate, is reviewed *against the code*,
    and merges before the next.
 3. **State-as-handoff.** A persistent project-state doc lets any fresh session continue cold. Sessions are
@@ -51,6 +51,7 @@ time.** Everything else is scaffolding around that.
 | [`prompts/architect-handoff.md`](prompts/architect-handoff.md) | Hand off to a **fresh** Architect when context fills. |
 | [`prompts/builder-handoff.md`](prompts/builder-handoff.md) | The Builder handoff template (the Architect writes these). |
 | [`prompts/researcher-kickoff.md`](prompts/researcher-kickoff.md) | A bounded, read-only investigation. |
+| [`prompts/tester-handoff.md`](prompts/tester-handoff.md) | A synthetic testing / simulation campaign (integration + simulation, no human needed). |
 | [`templates/CLAUDE.md.snippet`](templates/CLAUDE.md.snippet) | Append to your repo's `CLAUDE.md`. |
 | [`templates/PROJECT-STATE.md`](templates/PROJECT-STATE.md) | The cold-handoff state doc. **Update it every merge.** |
 | [`templates/TRACKER.md`](templates/TRACKER.md) | Phased plan + append-only decision log. |

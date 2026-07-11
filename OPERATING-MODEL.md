@@ -1,25 +1,30 @@
-# Operating model — Architect / Builder / Researcher
+# Operating model — Architect / Builder / Researcher / Tester
 
 A portable workflow for building software with an LLM across long efforts without drowning in context.
 
 ## Why it works (the three ideas)
 
-1. **Role separation across sessions** — Architect / Builder / Researcher, each in its *own* session. This is
-   the core context-management move: no single session carries everything.
+1. **Role separation across sessions** — Architect / Builder / Researcher / Tester, each in its *own* session.
+   This is the core context-management move: no single session carries everything.
 2. **Small–verifiable–reviewed rhythm** — every unit of work is small, has a hard gate (tests + a specific
    acceptance criterion), is reviewed *against the code*, and merges before the next.
 3. **State-as-handoff** — a persistent project-state doc so any fresh session continues cold. Sessions are
    disposable; state lives in the repo.
 
-## The three roles
+## The four roles
 
-- **Architect** (long-lived but replaceable cold): reviews Builder PRs, runs the gates independently, reads the
-  diff, merges clean ones, writes the next handoff, maintains the tracker + project-state doc. **Never writes
-  feature code.**
+- **Architect** (long-lived but replaceable cold): reviews PRs, runs the gates independently, reads the diff,
+  merges clean ones, writes the next handoff, maintains the tracker + project-state doc. **Never writes feature
+  code.**
 - **Builder** (one per sub-phase, disposable): does *one* small scoped task, then **stops for review**. Writes
-  code + tests. Flags design decisions for sign-off instead of silently choosing.
+  feature code + its tests. Flags design decisions for sign-off instead of silently choosing.
 - **Researcher** (bounded, read-heavy): a specific investigation (audit a corpus, map a subsystem, answer one
   question). Reads + synthesizes; **writes no code**; returns a structured answer.
+- **Tester** (per test-campaign): builds **synthetic scenarios + simulation/integration harnesses**, runs them,
+  and reports the *actual* behavior vs. expected — surfacing failures and coverage gaps honestly. Writes
+  **test/simulation code, not product feature code**; reports product bugs for the Architect to assign (rather
+  than fixing them). Its **independence is the value** — it comes at the system adversarially, unlike a Builder
+  testing what they just built. It's how synthetic testing *substitutes for a human in the loop*.
 
 Each role gets its own session. That isolation is what keeps context small and reviews sharp.
 

@@ -1,13 +1,16 @@
 <!-- ai-workflow:operating-model -->
 ## Operating model
 
-This project uses an **Architect / Builder / Researcher** workflow — see `docs/OPERATING-MODEL.md`.
+This project uses an **Architect / Builder / Researcher / Tester** workflow — see `docs/OPERATING-MODEL.md`.
 
-- **Architect** reviews Builder PRs, runs the gates independently, reads the diff, merges clean ones, and writes
-  the next handoff. **Does NOT write feature code.**
+- **Architect** reviews PRs, runs the gates independently, reads the diff, merges clean ones, and writes the
+  next handoff. **Does NOT write feature code.**
 - **Builders** do one scoped sub-phase per session, then **stop for review**. They flag design decisions for
   sign-off rather than silently choosing, and never simplify below spec.
 - **Researchers** do bounded, read-only investigations and return a structured synthesis (no code).
+- **Testers** build synthetic scenarios + simulation/integration harnesses, run them, and report actual
+  behavior vs. expected. They write **test/sim code, not product code**, and report product bugs for a Builder
+  to fix. Expected values must be independently grounded — never read off the code under test.
 
 Each role runs in its **own session**. State lives in the repo, not in any session.
 
