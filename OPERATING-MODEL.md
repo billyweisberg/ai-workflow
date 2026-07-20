@@ -28,6 +28,14 @@ A portable workflow for building software with an LLM across long efforts withou
 
 Each role gets its own session. That isolation is what keeps context small and reviews sharp.
 
+## Model tiering (cost control)
+
+By default: the **Architect runs on Opus 4.8** (`claude-opus-4-8`); **Builder / Researcher / Tester run on
+Sonnet 5** (`claude-sonnet-5`), spawned by the Architect as subagents (in Claude Code, the `Agent` tool with
+`model: "sonnet"`). Rationale: Opus turns are expensive — keep Opus small (review, merge, handoff) and push the
+heavy lifting (writing code, investigating, testing) onto Sonnet. This is the default convention; a project can
+override it.
+
 ## The rhythm (per unit of work)
 
 Architect writes a **handoff** → human pastes it into a fresh **Builder** session → Builder does it, stops →
