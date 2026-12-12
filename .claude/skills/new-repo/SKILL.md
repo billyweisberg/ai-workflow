@@ -8,8 +8,8 @@ description: Create and configure a new repo with ai-workflow, end to end - ask 
 The full procedure, with every command, is [`workflow/NEW_REPO.md`](../../../workflow/NEW_REPO.md). Follow it in order;
 this page is the checklist and the rules.
 
-**Last verified:** steps 1–4 on a real repo with every layer (55 files, 4 gates passed, committed on
-`setup/workflow`), on top of `TestNewRepo`. **Steps 5–6 (GitHub) haven't been run by this skill yet.** Update this
+**Last verified:** 2026-12-12, on macOS with workflow 0.12.1: steps 1–4 with every layer, in a scratch folder (59
+files, 5 gates passed, committed on `setup/workflow`), on top of `TestNewRepo`. **Steps 5–6 (GitHub) haven't been run by this skill yet.** Update this
 line after the first GitHub run.
 
 ## Rules

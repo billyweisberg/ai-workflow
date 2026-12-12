@@ -61,7 +61,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-VERSION = "0.12.0"
+VERSION = "0.12.1"
 HERE = Path(__file__).resolve().parent
 LAYERS = HERE / "layers"
 MANIFEST = ".ai-workflow.json"

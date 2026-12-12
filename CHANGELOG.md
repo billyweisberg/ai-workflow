@@ -3,6 +3,23 @@
 Newest first. Every change to a template, pack, overlay or script gets a line here, so a configured repo's
 `.ai-workflow.json` (`version`, `workflow_commit`) can be compared against what changed since.
 
+## workflow 0.12.1 (2026-12-12)
+
+This repo is now the tool's permanent home. Wording that only made sense during the port is gone.
+
+- **New `CLAUDE.md`** with the rules for working on this repo. They were in the README's "Working on this repo"
+  section, which now points to it. It adds the ground rules: this repo is public, use the owner's personal account and
+  commit identity, ask before anything outward-facing, and don't install tools on the machine.
+- **README:** a plain-language opening, and a "Set up a laptop" section listing what the repo needs and the versions
+  checked. The health check no longer promises how many tests skip; that depends on the machine.
+- **Files new repos get:** the scripts and the `friday-status` skill no longer say which earlier project they came
+  from.
+- **FEATURES:** the "Source" column, which traced each element back to the projects it was copied from, is gone.
+- **DEFAULTS:** rows no longer refer to the earlier copy, an earlier project or a pilot repo; the facts and the owner's
+  decisions stay.
+- **`workflow/NEW_REPO.md`** passes the plain-language scanner.
+- The `new-repo` skill's Last verified line is dated, from a run on this machine with every layer.
+
 ## workflow 0.12.0 (2026-12-12)
 
 **The tool is now called ai-workflow, like this repo** (DEFAULTS D55). It used to call itself ai-tools, kept only to
@@ -45,8 +62,5 @@ one organisation taken out.
 **Removed:** `prompts/`, `templates/`, `scripts/setup-project.sh`, `OPERATING-MODEL.md` and `REVIEW-CHECKLIST.md`,
 replaced by the core layer above.
 
-The version number carries on from the private copy this was built in, so configured repos' records line up with it.
-
-Two test changes from the private copy: the "old commit loads" test uses the oldest commit here that has
-`configure.py` (DEFAULTS D56), and the new-repo test turns off git's automatic background maintenance, which on newer
-git (2.54) repacked the test repo while the test was deleting it.
+The version number carries on from the copy it was built in. The new-repo test turns off git's automatic background
+maintenance, which on newer git repacked the test repo while the test was deleting it.

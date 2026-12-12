@@ -1,8 +1,10 @@
 # ai-workflow
 
-A way of working with Claude Code on a real project, packaged so a new repo gets it on day one: an **Architect**
-session plans, reviews and merges; **Builders, Researchers and Testers** each take one scoped unit on their own branch
-and worktree; handoffs, a PR gate and a state file let a fresh session start cold.
+A way of working with Claude Code, packaged so a new repo has it on day one.
+
+One lead session plans the work, reviews it and merges it. Other sessions each take one small piece of work: building,
+research or testing. Each works on its own branch and worktree, then stops for review. Written briefs, a pull-request
+gate and a state file let a new session pick up the work.
 
 `workflow/configure.py` writes that setup into a repo from layers of templates, and keeps it current later.
 
@@ -24,7 +26,7 @@ python3 <ai-workflow>/workflow/configure.py new ~/src/new-thing --name "New Thin
   --repo your-org/new-thing --packs aws,jira-status
 ```
 
-Then review with `git status`, branch, commit and open a PR. Start the first Architect session in the new repo on
+Then review with `git status`, branch, commit and open a PR. Start the new repo's first lead session on
 `docs/PROJECT_STATE.md`; its first job is the `[FILL]` markers the script lists. The full procedure, including the
 GitHub steps, is [`workflow/NEW_REPO.md`](workflow/NEW_REPO.md) (the `new-repo` skill runs it).
 
@@ -81,50 +83,27 @@ account IDs and anything private out of a public copy.
 
 ## Working on this repo
 
-Open a Claude Code session here. It does two jobs: it maintains the template, its scripts and tests, and it creates
-and configures new repos (the `new-repo` skill). Other repos' sessions don't change this one; they send what they learn
-here.
+Open a Claude Code session here for two jobs: changing the template, its scripts and tests; and setting up new repos
+(the `new-repo` skill). Sessions in other repos don't change this one; they send what they learn here.
 
-**Before any change, check it's healthy:**
+The rules for working here, and the health check to run before any change, are in [`CLAUDE.md`](CLAUDE.md).
 
-```bash
-git status --porcelain                              # expect empty
-python3 workflow/tests/test_configure.py            # all pass; 1 skipped without ruff
-/usr/bin/python3 workflow/tests/test_configure.py   # macOS python3 (no PyYAML): 2 skipped
-AI_WORKFLOW_RUFF=$(which ruff) python3 workflow/tests/test_configure.py   # with ruff: 0 skipped
-```
+## Set up a laptop
 
-The lint test for the shipped scripts needs ruff (`AI_WORKFLOW_RUFF`, or `ruff` on PATH). Without PyYAML, the full YAML
-parse of the `iac-opentofu` workflows is skipped; that pack's safety checks are plain text and run either way. If the
-tests fail before you've touched anything, stop: don't build on a red base.
+What this repo needs. Checked on macOS on 2026-12-12; the versions in the last column are the ones checked.
 
-**Changing the template:**
+| Tool | What needs it | Checked with |
+|---|---|---|
+| Python 3.9 or later | `configure.py`, `new_repo.py` and the tests (standard library only). Run the tests with macOS's `/usr/bin/python3` too: it is the oldest Python they support. | Homebrew Python 3.13 and 3.12, macOS Python 3.9.6 |
+| git | `configure.py` reads this repo's own history; `new_repo.py` makes local commits | version 2.50 |
+| ruff (optional) | the lint test for the scripts the layers ship; it skips without ruff | version 0.15 |
+| PyYAML (optional) | the full YAML check of the `iac-opentofu` workflows; it skips without PyYAML | version 6.0 |
+| GitHub CLI, `gh` | only the GitHub steps in [`workflow/NEW_REPO.md`](workflow/NEW_REPO.md), each on the owner's go-ahead | version 2.78 |
 
-1. **Edit the layer, never a configured repo.** `workflow/layers/core/` (always installed), `packs/<name>/`,
-   `overlays/<name>/`.
-2. **Generic stays generic.** Nothing organisation-specific (account IDs, sign-in URLs, people, team tags, internal
-   repos) goes in core or a pack: it goes in an overlay. A test enforces this, keyed on the `exampleco` overlay's text.
-3. **Add or change a test** in `workflow/tests/test_configure.py` for the behaviour, and run both Pythons.
-4. **Bump `VERSION`** in `workflow/configure.py`: patch for a fix, minor for a new element or pack. Configured repos
-   record it in `.ai-workflow.json`.
-5. **Write it down:** a CHANGELOG entry (what and why); a row in `workflow/FEATURES.md` for a new element; a
-   `DEFAULTS.md` row for any choice the owner didn't make (never present a default as the owner's decision).
-6. Configured repos take the change with `configure.py sync`, run by their own session.
+Then:
 
-**Template mechanics worth knowing (each one cost a bug):**
-
-- Placeholders are `{{UPPER_SNAKE}}` only; an unknown one fails the render. `${{ github.x }}` and `{{ lowercase }}`
-  pass through, so GitHub workflows are safe.
-- Fill-at-use markers inside templates are `<…>`; fill-at-setup markers are `[FILL: …]` (never `<FILL>`: Markdown
-  renderers hide it as an HTML tag). `configure.py` counts the `[FILL` markers left.
-- A line holding only `{{SLOT_X}}` disappears when no layer fills it; `*_ROWS` slots join without blank lines.
-- A `|` inside a code span still splits a Markdown table cell: write "modes `a`, `b`", not `a|b`, in tables.
-- Bash scripts here are bash 3.2: no `declare -A`, no `mapfile`. `${VAR:?}` aborts with exit 1 before `|| exit 2` runs;
-  test `[ -z "${VAR:-}" ]` instead.
-- Tool caches (`.ruff_cache`, `__pycache__` and the like) and files git ignores are never templates, so a lint run
-  inside a layer folder can't ship its cache.
-- `configure.py` never touches git in the target; `new_repo.py` does, but only locally (no remote, no push).
-
-**Working rules** (the same ones every configured repo gets): verify by reading or running, never by trusting a
-summary; no change to a live system without the owner's go-ahead naming it; the owner sends every note to other
-people; plain language in anything read outside the repo; report faithfully, including what wasn't checked.
+- **ruff:** install it as its own tool (`uv tool install ruff` or `brew install ruff`), so the tests find it on PATH.
+  Or point `AI_WORKFLOW_RUFF` at a ruff binary.
+- **GitHub:** sign `gh` in to the account that will own new repos. `gh auth status` shows which account is active.
+- **Commit identity:** this repo is public, so commit with your GitHub noreply address. Set it for this repo only
+  with `git config user.email <id>+<login>@users.noreply.github.com`. `gh api user --jq .id` prints the ID.
