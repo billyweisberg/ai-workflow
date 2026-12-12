@@ -17,23 +17,23 @@ In the commands below, `<ai-workflow>` is the path to your checkout of this repo
 ```bash
 # A brand-new repo, end to end (folder, git, configure, gates, local commit; no GitHub):
 python3 <ai-workflow>/workflow/new_repo.py ~/src/new-thing --name "New Thing" --owner Alex \
-  --repo your-org/new-thing --packs aws,jira-status        # add --dry-run first
+  --repo your-org/new-thing --packs aws,jira        # add --dry-run first
 
 # Or step by step, on a repo that already exists (a git repo with no uncommitted changes):
 python3 <ai-workflow>/workflow/configure.py new ~/src/new-thing --name "New Thing" --owner Alex \
-  --repo your-org/new-thing --packs aws,jira-status --dry-run
+  --repo your-org/new-thing --packs aws,jira --dry-run
 python3 <ai-workflow>/workflow/configure.py new ~/src/new-thing --name "New Thing" --owner Alex \
-  --repo your-org/new-thing --packs aws,jira-status
+  --repo your-org/new-thing --packs aws,jira
 ```
 
 Then review with `git status`, branch, commit and open a PR. Start the new repo's first lead session on
 `docs/PROJECT_STATE.md`; its first job is the `[FILL]` markers the script lists. The full procedure, including the
 GitHub steps, is [`workflow/NEW_REPO.md`](workflow/NEW_REPO.md) (the `new-repo` skill runs it).
 
-**Add a pack to a repo that already exists** (configured by this tool or not), for example the Friday status routine:
+**Add a pack to a repo that already exists** (configured by this tool or not), for example the Friday status routine with Linear:
 
 ```bash
-python3 <ai-workflow>/workflow/configure.py add ~/src/some-repo --packs jira-status \
+python3 <ai-workflow>/workflow/configure.py add ~/src/some-repo --packs linear \
   --name "Some Repo" --owner Alex --dry-run      # then without --dry-run; --name/--owner only if it has no .ai-workflow.json
 ```
 
@@ -67,7 +67,7 @@ workflow/
   new_repo.py               a new local repo end to end: git init, configure, gates, commit (no GitHub)
   NEW_REPO.md               the full new-repo procedure, including the GitHub steps that need the owner's go-ahead
   layers/core/              always installed: layer.json + files/ (mirrors the target repo)
-  layers/packs/<name>/      optional: aws, jira-status, tester, iac-opentofu
+  layers/packs/<name>/      optional: aws, iac-opentofu, status (with jira, linear or plane), tester
   layers/overlays/<name>/   organisation-specific settings; exampleco is a made-up one showing the shape
   tests/test_configure.py   run before committing any change here
 ```

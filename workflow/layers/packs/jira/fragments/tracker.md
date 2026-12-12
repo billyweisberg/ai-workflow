@@ -1,0 +1,1 @@
+- [ ] 0.tj Jira: Claude connected (`claude mcp add --transport http atlassian https://mcp.atlassian.com/v2/mcp`; see `7_operate/status/jira.md`) and one item read back

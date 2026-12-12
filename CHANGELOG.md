@@ -3,6 +3,28 @@
 Newest first. Every change to a template, pack, overlay or script gets a line here, so a configured repo's
 `.ai-workflow.json` (`version`, `workflow_commit`) can be compared against what changed since.
 
+## workflow 0.13.0 (2026-12-12)
+
+**The Friday status routine now works with Jira, Linear or Plane** (DEFAULTS D57). The Jira-only `jira-status` pack
+is now two parts:
+
+- **`status`:** the routine for any project tracker. It has the status page (`docs/7_operate/status/README.md`), the
+  `friday-status` skill, the note checker and the recording plan template (`docs/_templates/status-recording-plan.md`).
+  The Settings row "Epic" is now "Top item": an epic, a project or a parent item.
+- **`jira`, `linear` and `plane`:** each adds the tracker's own page next to the status page. It covers how Claude
+  connects (the one `claude mcp add` command), the tracker's terms and states, its link format, its own weekly update
+  if it has one, and plan limits worth knowing. Each adds a "Tracker" row to Settings and a setup row to TRACKER, and pulls
+  in `status`.
+
+Use `--packs jira` where you used `--packs jira-status`. No repo had been set up with `jira-status`, so it is gone
+with no alias. The example overlay's Jira text now lands on the Jira page, and only with the `jira` pack.
+
+**The note checker** now matches the note's last link against the link written in Settings, when there is one
+(D58). So a Linear project or a Plane module, whose links carry no key, can be the top item. A Settings row with only
+a key works as before. The checker's messages no longer say "Jira". It has 23 tests, up from 19.
+
+**`configure.py add`** no longer prints text to paste when a file it wrote in the same run already holds it.
+
 ## workflow 0.12.1 (2026-12-12)
 
 This repo is now the tool's permanent home. Wording that only made sense during the port is gone.

@@ -1,7 +1,7 @@
 {
-  "description": "Jira map and the Friday status routine: settings, recording plan, friday-status skill with a note-shape check",
+  "description": "The Friday status routine for any project tracker: settings and key map, recording plan, friday-status skill with a note-shape check. Add jira, linear or plane for the tracker's own page",
   "seeded": [
-    "docs/7_operate/jira/README.md"
+    "docs/7_operate/status/README.md"
   ],
   "expects": [
     "CLAUDE.md",

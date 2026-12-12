@@ -2,7 +2,7 @@
 """Create a brand-new local git repo and configure it with the workflow, end to end, locally.
 
   new_repo.py <path> --name "Project" [--repo owner/name] [--owner Alex]
-              [--packs aws,jira-status,...] [--overlay exampleco] [--dry-run]
+              [--packs aws,jira,...] [--overlay exampleco] [--dry-run]
 
 Steps (each printed as it runs):
   1. refuse if <path> already exists (use configure.py on an existing repo instead);

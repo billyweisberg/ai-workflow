@@ -2,9 +2,9 @@
 """Configure a target git repo with the Architect / Builder / Researcher workflow.
 
   configure.py new <target> --name "Project" [--repo owner/name] [--owner "Alex"]
-                            [--packs aws,jira-status,tester] [--overlay exampleco]
+                            [--packs aws,jira,tester] [--overlay exampleco]
                             [--dry-run] [--force] [--allow-dirty]
-  configure.py add <target> [--packs jira-status] [--overlay exampleco] [--core FILE,...] [--claude-rules]
+  configure.py add <target> [--packs jira] [--overlay exampleco] [--core FILE,...] [--claude-rules]
                             [--name "Project"] [--owner "Alex"] [--dry-run] [--allow-dirty]
   configure.py sync <target> [--dry-run] [--diff] [--allow-dirty]
   configure.py list                      show the packs and overlays available
@@ -61,7 +61,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-VERSION = "0.12.1"
+VERSION = "0.13.0"
 HERE = Path(__file__).resolve().parent
 LAYERS = HERE / "layers"
 MANIFEST = ".ai-workflow.json"
@@ -353,6 +353,7 @@ SLOT_HOME = {
     "SLOT_CLAUDE_EXTRA": "CLAUDE.md, a section above the ai-workflow managed block (or near the end, if it has none)",
     "SLOT_DOCS_INDEX_ROWS": "docs/README.md, rows of the index table (paths are relative to docs/)",
     "SLOT_TRACKER_ROWS": "docs/TRACKER.md, rows of the Phase 0 / foundations list (paths are relative to docs/)",
+    "SLOT_STATUS_TRACKER_ROWS": "docs/7_operate/status/README.md, a row of the Settings table",
 }
 
 
@@ -470,8 +471,9 @@ def cmd_add(a: argparse.Namespace) -> int:
         print("\n".join(fills))
 
     texts = slot_texts(layers, values)
+    written_text = [plan[rel]["content"].decode("utf-8", "ignore") for rel in written]
     for slot in sorted({s for spec in pack_layers for s in spec["slots"]}):
-        if texts.get(slot):
+        if texts.get(slot) and not any(texts[slot] in w for w in written_text):  # else already written in
             print(f"\n--- paste into {SLOT_HOME.get(slot, slot)} ---\n{texts[slot]}\n--- end ---")
     if a.claude_rules:
         block = MANAGED_BLOCK.search(core_plan["CLAUDE.md"]["content"].decode("utf-8")).group(0).rstrip("\n")

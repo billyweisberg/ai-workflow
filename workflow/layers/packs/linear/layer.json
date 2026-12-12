@@ -1,0 +1,13 @@
+{
+  "description": "Linear for the status routine: connecting Claude (Linear's MCP server, with a read-only option), Linear's terms, states and links (needs status)",
+  "requires": [
+    "status"
+  ],
+  "seeded": [
+    "docs/7_operate/status/linear.md"
+  ],
+  "slots": {
+    "SLOT_STATUS_TRACKER_ROWS": "fragments/settings.md",
+    "SLOT_TRACKER_ROWS": "fragments/tracker.md"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "description": "Plane (cloud or self-hosted) for the status routine: connecting Claude (Plane's MCP server), Plane's terms, states and links (needs status)",
+  "requires": [
+    "status"
+  ],
+  "seeded": [
+    "docs/7_operate/status/plane.md"
+  ],
+  "slots": {
+    "SLOT_STATUS_TRACKER_ROWS": "fragments/settings.md",
+    "SLOT_TRACKER_ROWS": "fragments/tracker.md"
+  }
+}
