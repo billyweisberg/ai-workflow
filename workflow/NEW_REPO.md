@@ -17,7 +17,8 @@ In the commands below, `<ai-workflow>` is the path to this repo's checkout (for 
   |---|---|
   | touches AWS at all | `aws` (and your organisation's overlay, if you have one; `exampleco` shows the shape) |
   | is OpenTofu infrastructure applied by CI | `iac-opentofu` (pulls in `aws`) |
-  | reports weekly to Jira | `jira-status` |
+  | reports weekly in a project tracker | `jira`, `linear` or `plane` (each pulls in `status`, the Friday routine) |
+  | reports weekly, in a tracker without its own pack | `status` |
   | needs synthetic test campaigns | `tester` |
 
 - **GitHub:** will it live on GitHub, under which owner, and with what visibility? Ask; don't assume. The owner/name

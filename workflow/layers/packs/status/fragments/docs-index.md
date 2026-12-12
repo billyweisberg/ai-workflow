@@ -1,0 +1,1 @@
+| [`7_operate/status/`](7_operate/status/) | The status settings and key map, the tracker's own page, and the Friday status routine (run with the `friday-status` skill) | Fridays; starting a new unit |

@@ -1,0 +1,1 @@
+- [ ] 0.tp Plane: Claude connected (`claude mcp add --transport http plane https://mcp.plane.so/http/mcp`, or the local server for a self-hosted Plane; see `7_operate/status/plane.md`) and one item read back

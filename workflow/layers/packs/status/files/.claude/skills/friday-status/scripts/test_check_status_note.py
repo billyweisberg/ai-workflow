@@ -12,11 +12,12 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent / "check_status_note.py"
 
 # The layout ai-workflow installs: a Settings table and the map.
-MAP = """# Jira
+MAP = """# Status
 | setting | value |
 |---|---|
 | Status day | Friday |
-| Epic (the note's one link) | [ABC-1 "Move it"](https://example.atlassian.net/browse/ABC-1) |
+| Tracker | Jira |
+| Top item (the note's one link) | [ABC-1 "Move it"](https://example.atlassian.net/browse/ABC-1) |
 
 | key | story | status | where |
 |---|---|---|---|
@@ -25,7 +26,9 @@ MAP = """# Jira
 | ↳ ABC-14 | rehearsal | Done | TRACKER 1.2a |
 | ABC-15 | the rest | In Progress | ADR-003 |
 """
-# An older layout: an "**Epic:**" line and no Settings table.
+# Older layouts: an "Epic" Settings row (before 0.13.0), or an "**Epic:**" line and no
+# Settings table.
+EPIC_ROW_MAP = MAP.replace("| Top item (the note's one link) |", "| Epic (the note's one link) |")
 OLD_MAP = """# Jira
 **Epic:** [ABC-1 "Move it"](https://example.atlassian.net/browse/ABC-1). Set up 2026-10-02.
 
@@ -34,7 +37,7 @@ OLD_MAP = """# Jira
 | ABC-12 | first moves | Done | x |
 | ↳ ABC-14 | rehearsal | Done | x |
 """
-# A note that covers two Jira trees: the epic, then a second tree from a "Tree" row.
+# A note that covers two trees: the top item, then a second tree from a "Tree" row.
 TWO_TREES = MAP.replace(
     "(https://example.atlassian.net/browse/ABC-1) |\n",
     "(https://example.atlassian.net/browse/ABC-1) |\n"
@@ -89,21 +92,22 @@ class TestCheckStatusNote(unittest.TestCase):
 
     def test_bullet_without_key(self):
         self.assertProblem(GOOD.replace("• ABC-15: move", "• move"),
-                           "doesn't start with its Jira key")
+                           "doesn't start with its tracker key")
 
     def test_invented_key(self):
-        self.assertProblem(GOOD.replace("ABC-15:", "ABC-99:"), "ABC-99 is not on the Jira map")
+        self.assertProblem(GOOD.replace("ABC-15:", "ABC-99:"), "ABC-99 is not on the map")
 
     def test_decision_record_codes_are_not_map_keys(self):
-        self.assertProblem(GOOD.replace("ABC-15:", "ADR-003:"), "ADR-003 is not on the Jira map")
+        self.assertProblem(GOOD.replace("ABC-15:", "ADR-003:"), "ADR-003 is not on the map")
 
     def test_two_links(self):
         note = GOOD.replace("one a day", "one a day (https://example.com/plan)")
         self.assertProblem(note, "2 links; want exactly one")
 
-    def test_link_not_to_the_epic(self):
+    def test_link_not_to_the_top_item(self):
         self.assertProblem(GOOD.replace("browse/ABC-1\n", "browse/ABC-12\n"),
-                           "should be to the epic ABC-1")
+                           "should be to the top item ABC-1 "
+                           "(https://example.atlassian.net/browse/ABC-1)")
 
     def test_link_not_last(self):
         note = GOOD.replace("Jira: https://example.atlassian.net/browse/ABC-1\n",
@@ -118,7 +122,7 @@ class TestCheckStatusNote(unittest.TestCase):
         self.assertIn("a link to each of ABC-1, XYZ-5", r.stdout)
 
     def test_two_trees_one_link_is_short(self):
-        self.assertProblem(GOOD, "1 links; want exactly 2, one per Jira tree: ABC-1, XYZ-5",
+        self.assertProblem(GOOD, "1 links; want exactly 2, one per tree: ABC-1, XYZ-5",
                            map_text=TWO_TREES)
 
     def test_two_trees_wrong_order(self):
@@ -139,7 +143,7 @@ class TestCheckStatusNote(unittest.TestCase):
                 + "Jira: https://example.atlassian.net/browse/XYZ-5\n")
         self.assertEqual(self.run_check(note, map_text=TWO_TREES).returncode, 0)
         self.assertProblem(GOOD.replace("• None", "• XYZ-5: initiative set up"),
-                           "XYZ-5 is not on the Jira map", map_text=MAP)
+                           "XYZ-5 is not on the map", map_text=MAP)
 
     def test_unfilled_tree_row_keeps_one_link(self):
         todo = "[" + "FILL"  # split so ai-workflow doesn't count it as a marker left to fill
@@ -167,11 +171,50 @@ class TestCheckStatusNote(unittest.TestCase):
         self.assertProblem("• ABC-12: early\n" + GOOD, "bullet before the first section")
 
     def test_older_layout_and_overrides(self):
+        self.assertEqual(self.run_check(GOOD, map_text=EPIC_ROW_MAP).returncode, 0)
         note = GOOD.replace("ABC-13, ABC-14", "ABC-14").replace("ABC-15:", "ABC-12:")
         self.assertEqual(self.run_check(note, map_text=OLD_MAP).returncode, 0)
         keys = "ABC-12,ABC-13,ABC-14,ABC-15"
         r = self.run_check(GOOD, "--epic", "ABC-1", "--keys", keys, map_text="")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    # 0.13.0: a top item whose link carries no key (a Linear project, a Plane module): the note's
+    # link must be the link Settings gives.
+    LINEAR = MAP.replace(
+        '[ABC-1 "Move it"](https://example.atlassian.net/browse/ABC-1)',
+        "[Website relaunch](https://linear.app/acme/project/website-relaunch-1a2b3c4d)")
+
+    def test_top_item_link_without_a_key(self):
+        note = GOOD.replace("Jira: https://example.atlassian.net/browse/ABC-1",
+                            "Linear: https://linear.app/acme/project/website-relaunch-1a2b3c4d")
+        r = self.run_check(note, map_text=self.LINEAR)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("one link to https://linear.app/acme/project/website-relaunch-1a2b3c4d",
+                      r.stdout)
+        self.assertProblem(GOOD, "should be to the top item https://linear.app/acme/project/",
+                           map_text=self.LINEAR)
+
+    def test_settings_link_wins_over_a_key_in_the_note_link(self):
+        moved = GOOD.replace("browse/ABC-1\n", "browse/ABC-1?focusedCommentId=7\n")
+        self.assertProblem(moved, "should be to the top item ABC-1")
+
+    def test_trailing_slash_is_the_same_link(self):
+        plane = MAP.replace(
+            '[ABC-1 "Move it"](https://example.atlassian.net/browse/ABC-1)',
+            '[WEB-1 "Relaunch"](https://app.plane.so/acme/browse/WEB-1/)')
+        note = GOOD.replace("Jira: https://example.atlassian.net/browse/ABC-1",
+                            "Plane: https://app.plane.so/acme/browse/WEB-1")
+        r = self.run_check(note, map_text=plane)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("one link to WEB-1", r.stdout)
+
+    def test_bare_link_in_settings(self):
+        bare = MAP.replace(
+            '[ABC-1 "Move it"](https://example.atlassian.net/browse/ABC-1)',
+            "Payments module: https://app.plane.so/acme/projects/9f1c/modules/77ab")
+        note = GOOD.replace("Jira: https://example.atlassian.net/browse/ABC-1",
+                            "Plane: https://app.plane.so/acme/projects/9f1c/modules/77ab")
+        self.assertEqual(self.run_check(note, map_text=bare).returncode, 0)
 
     def test_unfilled_map_is_a_usage_error(self):
         todo = "[" + "FILL"  # split so ai-workflow doesn't count it as a marker left to fill
@@ -179,7 +222,7 @@ class TestCheckStatusNote(unittest.TestCase):
                     f"| key | story |\n|---|---|\n| {todo}] | {todo}] |\n")
         r = self.run_check(GOOD, map_text=unfilled)
         self.assertEqual(r.returncode, 2)
-        self.assertIn("no epic key", r.stderr)
+        self.assertIn("no top item", r.stderr)
         r = self.run_check(GOOD, "--epic", "ABC-1", map_text=unfilled)
         self.assertEqual(r.returncode, 2)
         self.assertIn("no keys yet", r.stderr)

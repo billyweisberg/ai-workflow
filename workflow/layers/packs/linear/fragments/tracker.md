@@ -1,0 +1,1 @@
+- [ ] 0.tl Linear: Claude connected (`claude mcp add --transport http linear-server https://mcp.linear.app/mcp`; see `7_operate/status/linear.md`) and one item read back

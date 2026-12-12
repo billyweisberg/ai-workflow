@@ -22,7 +22,7 @@ WORKFLOW = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WORKFLOW))
 import configure  # noqa: E402
 
-ALL = ["--packs", "aws,jira-status,tester", "--overlay", "exampleco"]
+ALL = ["--packs", "aws,jira,tester", "--overlay", "exampleco"]
 # Strings only an organisation layer may add (here the example one), and AWS account IDs: core and packs never
 # contain them, so they stay reusable by any organisation.
 ORG_SPECIFIC = re.compile(r"exampleco|awsapps\.com|\b\d{12}\b", re.I)
@@ -162,7 +162,7 @@ class TestNew(Base):
         tracker = (self.repo / "docs/TRACKER.md").read_text()
         self.assertIn("gh api repos/o/demo/environments`\n- [ ] 0.a", tracker)
         self.assertIn("docs/_templates/tester-handoff.md", self.files())
-        self.assertIn("docs/7_operate/jira/README.md", self.files())
+        self.assertIn("docs/7_operate/status/jira.md", self.files())
         self.gate()
 
     def test_core_only_has_no_blank_line_runs(self):
@@ -337,91 +337,148 @@ class TestIacPack(Base):
 
 
 SKILL_TEST = ".claude/skills/friday-status/scripts/test_check_status_note.py"
-JIRA_PAGE = "docs/7_operate/jira/README.md"
+CHECKER = ".claude/skills/friday-status/scripts/check_status_note.py"
+STATUS_PAGE = "docs/7_operate/status/README.md"
+TOOLS = {"jira": "Jira", "linear": "Linear", "plane": "Plane"}
+TOP_FILL = ("| Top item (the note's one link) | [FILL: the epic, project or parent item the work sits under: "
+            "its key or name, and its full link] |")
 
 
-class TestJiraStatus(Base):
-    """The Friday status routine: the Jira page, the recording plan, the friday-status skill and its checker."""
+class TestStatus(Base):
+    """The Friday status routine (status pack) and the trackers' own pages (jira, linear, plane packs)."""
 
-    def test_pack_lands_generic(self):
-        out = self.configure("--packs", "jira-status")
-        files = self.files()
-        for must in [JIRA_PAGE, "docs/_templates/jira-recording-plan.md", ".claude/skills/friday-status/SKILL.md",
-                     ".claude/skills/friday-status/scripts/check_status_note.py", SKILL_TEST]:
-            self.assertIn(must, files)
-        for f in files:  # no overlay chosen, so nothing organisation-specific may appear
+    def no_org_text(self):
+        for f in self.files():  # no overlay chosen, so nothing organisation-specific may appear
             text = (self.repo / f).read_text(encoding="utf-8", errors="ignore")
             self.assertNotRegex(text, ORG_SPECIFIC, f"organisation-specific text in {f}")
-        page = (self.repo / JIRA_PAGE).read_text()
-        self.assertIn("| Status day | Friday |", page)
-        for shape in ("**Done this week**, **Next week**, **Waiting on**", "every bullet starts with its Jira key",
+
+    def fill_page(self, top: str, rows: str = "| ABC-2 | x | Done |"):
+        page = self.repo / STATUS_PAGE
+        text = page.read_text()
+        self.assertIn(TOP_FILL, text)
+        text = text.replace(TOP_FILL, f"| Top item (the note's one link) | {top} |")
+        page.write_text(text.replace("| [FILL] | [FILL] | [FILL] |", rows, 1))
+
+    def check_note(self, text: str):
+        note = Path(self._tmp.name) / "note.txt"
+        note.write_text(text)
+        return run(sys.executable, CHECKER, str(note), cwd=self.repo, check=False)
+
+    def test_status_pack_alone_lands_generic(self):
+        out = self.configure("--packs", "status")
+        files = self.files()
+        for must in [STATUS_PAGE, "docs/_templates/status-recording-plan.md", ".claude/skills/friday-status/SKILL.md",
+                     CHECKER, SKILL_TEST]:
+            self.assertIn(must, files)
+        for tool in TOOLS:
+            self.assertNotIn(f"docs/7_operate/status/{tool}.md", files)
+        self.no_org_text()
+        page = (self.repo / STATUS_PAGE).read_text()
+        self.assertIn("| Status day | Friday |\n| Top item (the note's one link) |", page,
+                      "no tracker pack: no Tracker row, and the empty slot leaves no gap in the table")
+        for shape in ("**Done this week**, **Next week**, **Waiting on**", "every bullet starts with its tracker key",
                       "exactly one link", "check_status_note.py", "plain_language_scan.py --text"):
             self.assertIn(shape, page)
-        self.assertNotIn("ExampleCo Jira", page)
-        self.assertNotIn("\n\n\n", page, "the empty org slot must leave no blank-line run")
+        self.assertNotIn("\n\n\n", page)
         claude = (self.repo / "CLAUDE.md").read_text()
         self.assertIn("**Every Friday**, the `friday-status` skill", claude)
-        self.assertIn("0.j2 First Friday status run", (self.repo / "docs/TRACKER.md").read_text())
+        self.assertIn("0.s2 First Friday status run", (self.repo / "docs/TRACKER.md").read_text())
         m = json.loads((self.repo / ".ai-workflow.json").read_text())
-        self.assertEqual(m["files"][JIRA_PAGE]["role"], "seeded")
+        self.assertEqual(m["files"][STATUS_PAGE]["role"], "seeded")
         self.assertEqual(m["files"][".claude/skills/friday-status/SKILL.md"]["role"], "managed")
         # only real fill-in markers are counted: none in the skill or its tests
         self.assertNotIn("friday-status", out.split("[FILL] markers left")[1])
-        self.assertTrue((self.repo / ".claude/skills/friday-status/scripts/check_status_note.py").stat().st_mode & 0o111)
+        self.assertTrue((self.repo / CHECKER).stat().st_mode & 0o111)
         self.gate()
         r = run(sys.executable, SKILL_TEST, cwd=self.repo, check=False)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    def test_overlay_adds_its_jira(self):
-        self.configure("--packs", "jira-status", "--overlay", "exampleco")
-        page = (self.repo / JIRA_PAGE).read_text()
+    def test_each_tracker_pack_adds_its_page_and_pulls_in_status(self):
+        for tool, name in TOOLS.items():
+            with self.subTest(tool=tool):
+                self.setUp()
+                out = self.configure("--packs", tool)
+                self.assertIn("packs/status", out)
+                files = self.files()
+                self.assertIn(STATUS_PAGE, files)
+                self.assertIn(f"docs/7_operate/status/{tool}.md", files)
+                for other in set(TOOLS) - {tool}:
+                    self.assertNotIn(f"docs/7_operate/status/{other}.md", files)
+                self.no_org_text()
+                page = (self.repo / STATUS_PAGE).read_text()
+                self.assertIn(f"| Status day | Friday |\n| Tracker | {name}: how Claude connects", page)
+                self.assertIn(f"[its page]({tool}.md)", page)
+                tool_page = (self.repo / f"docs/7_operate/status/{tool}.md").read_text()
+                self.assertIn("claude mcp add --transport", tool_page)
+                self.assertIn("[status page](README.md)", tool_page)
+                self.assertNotIn("{{", tool_page)
+                self.assertNotIn("\n\n\n", tool_page)
+                tracker = (self.repo / "docs/TRACKER.md").read_text()
+                self.assertIn(f"{name}: Claude connected", tracker)
+                m = json.loads((self.repo / ".ai-workflow.json").read_text())
+                self.assertEqual(m["layers"], ["core", "packs/status", f"packs/{tool}"])
+                self.assertEqual(m["files"][f"docs/7_operate/status/{tool}.md"]["role"], "seeded")
+                self.gate()
+
+    def test_overlay_adds_its_jira_text_to_the_jira_page(self):
+        self.configure("--packs", "jira", "--overlay", "exampleco")
+        page = (self.repo / "docs/7_operate/status/jira.md").read_text()
         self.assertIn("### ExampleCo Jira", page)
         self.assertIn("https://exampleco.atlassian.net/browse/", page)
         self.assertIn("**The EX project** has only", page)
         self.assertIn('**Done**: no "Won\'t Do"', page)
         self.assertIn("**Where the Friday status note goes** (this note only;", page)
         self.assertIn("weekly status thread in #exampleco-platform", page)
-        self.assertLess(page.index("### ExampleCo Jira"), page.index("### Example (the shape"))
+        self.assertLess(page.index("## Plan limits worth knowing"), page.index("### ExampleCo Jira"))
+        self.assertNotIn("ExampleCo", (self.repo / STATUS_PAGE).read_text())
+        self.gate()
+
+    def test_overlay_jira_text_needs_the_jira_pack(self):
+        self.configure("--packs", "plane", "--overlay", "exampleco")
+        for f in self.files():
+            if f.startswith("docs/7_operate/status/"):
+                self.assertNotIn("ExampleCo Jira", (self.repo / f).read_text(), f)
         self.gate()
 
     def test_checker_runs_on_the_installed_page(self):
-        self.configure("--packs", "jira-status")
-        script = ".claude/skills/friday-status/scripts/check_status_note.py"
-        note = Path(self._tmp.name) / "note.txt"
-        note.write_text("*Demo*\n\n*Done this week*\n• ABC-2: done\n\n*Next week*\n• None\n\n*Waiting on*\n• None\n\n"
-                        "Jira: https://example.atlassian.net/browse/ABC-1\n")
-        r = run(sys.executable, script, str(note), cwd=self.repo, check=False)
-        self.assertEqual(r.returncode, 2, "an unfilled page has no epic yet")
-        self.assertIn("no epic key", r.stderr)
-        page = self.repo / JIRA_PAGE
-        text = page.read_text().replace("| Epic (the note's one link) | [FILL: key, title and link] |",
-                                        "| Epic (the note's one link) | ABC-1 |")
-        page.write_text(text.replace("| [FILL] | [FILL] | [FILL] |", "| ABC-2 | x | Done |", 1))
-        r = run(sys.executable, script, str(note), cwd=self.repo, check=False)
+        self.configure("--packs", "jira")
+        note = ("*Demo*\n\n*Done this week*\n• ABC-2: done\n\n*Next week*\n• None\n\n*Waiting on*\n• None\n\n"
+                "Jira: https://example.atlassian.net/browse/ABC-1\n")
+        r = self.check_note(note)
+        self.assertEqual(r.returncode, 2, "an unfilled page has no top item yet")
+        self.assertIn("no top item", r.stderr)
+        self.fill_page('[ABC-1 "Move it"](https://example.atlassian.net/browse/ABC-1)')
+        r = self.check_note(note)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    def test_note_covering_two_jira_trees(self):
+    def test_top_item_link_with_no_key(self):
+        # 0.13.0: a Linear project's link carries no key; the note must end with the link Settings gives.
+        self.configure("--packs", "linear")
+        link = "https://linear.app/demo/project/relaunch-1a2b3c4d"
+        self.fill_page(f"[Relaunch]({link})", "| ENG-2 | x | Done |")
+        body = "*Demo*\n\n*Done this week*\n• ENG-2: done\n\n*Next week*\n• None\n\n*Waiting on*\n• None\n\n"
+        r = self.check_note(body + f"Linear: {link}\n")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.check_note(body + "Linear: https://linear.app/demo/project/other-9f9f\n")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn(f"should be to the top item {link}", r.stdout)
+
+    def test_note_covering_two_trees(self):
         # 0.11.0: a Tree row in Settings means one more link at the end of the note, in order.
-        self.configure("--packs", "jira-status")
-        page = self.repo / JIRA_PAGE
-        text = page.read_text()
+        self.configure("--packs", "status")
+        text = (self.repo / STATUS_PAGE).read_text()
         self.assertIn("`| Tree (another link in the note) | [KEY \"title\"](link) |`", text)
         skill = (self.repo / ".claude/skills/friday-status/SKILL.md").read_text()
         self.assertIn("(if Settings has Tree rows, one", skill)
-        self.assertIn("or one per Jira tree the Jira page lists", (self.repo / "CLAUDE.md").read_text())
-        text = text.replace("| Epic (the note's one link) | [FILL: key, title and link] |",
-                            "| Epic (the note's one link) | ABC-1 |\n| Tree (another link in the note) | XYZ-5 |")
-        page.write_text(text.replace("| [FILL] | [FILL] | [FILL] |", "| ABC-2 | x | Done |\n| XYZ-6 | y | Done |", 1))
-        script = ".claude/skills/friday-status/scripts/check_status_note.py"
-        note = Path(self._tmp.name) / "note.txt"
+        self.assertIn("or one link per tree the status page lists", (self.repo / "CLAUDE.md").read_text())
+        self.fill_page("ABC-1 |\n| Tree (another link in the note) | XYZ-5",
+                       "| ABC-2 | x | Done |\n| XYZ-6 | y | Done |")
         body = "*Demo*\n\n*Done this week*\n• ABC-2: done\n• XYZ-6: done\n\n*Next week*\n• None\n\n*Waiting on*\n• None\n\n"
-        note.write_text(body + "Jira: https://example.atlassian.net/browse/ABC-1\n")
-        r = run(sys.executable, script, str(note), cwd=self.repo, check=False)
+        r = self.check_note(body + "Jira: https://example.atlassian.net/browse/ABC-1\n")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn("want exactly 2, one per Jira tree: ABC-1, XYZ-5", r.stdout)
-        note.write_text(body + "Jira: https://example.atlassian.net/browse/ABC-1\n"
-                        "Status pages: https://example.atlassian.net/browse/XYZ-5\n")
-        r = run(sys.executable, script, str(note), cwd=self.repo, check=False)
+        self.assertIn("want exactly 2, one per tree: ABC-1, XYZ-5", r.stdout)
+        r = self.check_note(body + "Jira: https://example.atlassian.net/browse/ABC-1\n"
+                            "Status pages: https://example.atlassian.net/browse/XYZ-5\n")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.gate()
 
@@ -434,24 +491,26 @@ class TestAdd(Base):
         (self.repo / "docs").mkdir()
         (self.repo / "docs/TRACKER.md").write_text("# T\n")
         self.commit()
-        out = self.add("--packs", "jira-status", "--overlay", "exampleco", "--name", "Mine", "--owner", "Alex")
+        out = self.add("--packs", "jira", "--overlay", "exampleco", "--name", "Mine", "--owner", "Alex")
         files = self.files()
-        for must in [JIRA_PAGE, ".claude/skills/friday-status/SKILL.md", SKILL_TEST, "scripts/plain_language_scan.py",
+        for must in [STATUS_PAGE, ".claude/skills/friday-status/SKILL.md", SKILL_TEST, "scripts/plain_language_scan.py",
                      "scripts/plain_language_patterns.txt",  # the pack's core file brings its companion
-                     "docs/_templates/jira-recording-plan.md", ".ai-workflow.json"]:
+                     "docs/_templates/status-recording-plan.md", ".ai-workflow.json"]:
             self.assertIn(must, files)
         self.assertNotIn("docs/4_build/01-local-tooling.md", files, "the overlay's own requirement (aws) isn't added")
         self.assertEqual((self.repo / "CLAUDE.md").read_text(), "# Mine\n", "existing files are never touched")
-        self.assertIn("### ExampleCo Jira", (self.repo / JIRA_PAGE).read_text())
-        self.assertIn("Alex posts it", (self.repo / JIRA_PAGE).read_text())
-        for paste in ("--- paste into CLAUDE.md", "## Status reporting", "--- paste into docs/TRACKER.md", "0.j2",
-                      "--- paste into docs/README.md"):
+        self.assertIn("### ExampleCo Jira", (self.repo / "docs/7_operate/status/jira.md").read_text())
+        self.assertIn("Alex posts it", (self.repo / STATUS_PAGE).read_text())
+        for paste in ("--- paste into CLAUDE.md", "## Status reporting", "--- paste into docs/TRACKER.md", "0.s2",
+                      "0.tj Jira", "--- paste into docs/README.md"):
             self.assertIn(paste, out)
+        self.assertNotIn("--- paste into docs/7_operate/status/README.md", out,
+                         "the status page was written in this run, with its Tracker row already in it")
         self.assertNotIn("## ExampleCo: AWS and GitHub", out, "the overlay's AWS text isn't offered without the aws pack")
         self.assertIn("! docs/PROJECT_STATE.md", out)
         self.assertNotIn("! docs/TRACKER.md", out)
         m = json.loads((self.repo / ".ai-workflow.json").read_text())
-        self.assertEqual(m["layers"], ["packs/jira-status", "overlays/exampleco"])
+        self.assertEqual(m["layers"], ["packs/status", "packs/jira", "overlays/exampleco"])
         self.assertIsNone(m["configured"])
         self.assertEqual(m["additions"][0]["version"], configure.VERSION)
         self.assertEqual(m["files"]["scripts/plain_language_scan.py"]["layer"], "core")
@@ -462,19 +521,23 @@ class TestAdd(Base):
         self.assertIn("already configured", self.configure(expect=2), "`new` still refuses afterwards")
 
     def test_installed_pack_gets_only_missing_files(self):
-        self.configure("--packs", "jira-status")
-        (self.repo / JIRA_PAGE).write_text("# our tuned page\n")
+        self.configure("--packs", "status")
+        (self.repo / STATUS_PAGE).write_text("# our tuned page\n")
         for p in sorted((self.repo / ".claude/skills/friday-status").rglob("*"), reverse=True):
             p.unlink() if p.is_file() else p.rmdir()
         (self.repo / ".claude/skills/friday-status").rmdir()
         self.commit()
-        out = self.add("--packs", "jira-status")
-        self.assertIn("packs/jira-status: already installed", out)
+        out = self.add("--packs", "jira")  # status is installed; jira is new and needs it
+        self.assertIn("packs/status: already installed", out)
+        self.assertIn("packs/jira: new", out)
         self.assertIn("+ .claude/skills/friday-status/SKILL.md", out)
-        self.assertIn(f"= {JIRA_PAGE} (exists", out)
-        self.assertEqual((self.repo / JIRA_PAGE).read_text(), "# our tuned page\n")
+        self.assertIn("+ docs/7_operate/status/jira.md", out)
+        self.assertIn("--- paste into docs/7_operate/status/README.md, a row of the Settings table ---\n"
+                      "| Tracker | Jira:", out)
+        self.assertIn(f"= {STATUS_PAGE} (exists", out)
+        self.assertEqual((self.repo / STATUS_PAGE).read_text(), "# our tuned page\n")
         m = json.loads((self.repo / ".ai-workflow.json").read_text())
-        self.assertEqual(m["layers"], ["core", "packs/jira-status"], "no duplicate layer entries")
+        self.assertEqual(m["layers"], ["core", "packs/status", "packs/jira"], "no duplicate layer entries")
         self.assertEqual(m["version"], configure.VERSION)
         self.assertEqual(len(m["additions"]), 1)
         self.assertEqual(m["project_name"], "Demo", "name and owner come from the manifest")
@@ -515,7 +578,7 @@ class TestAdd(Base):
         # a pack's expected file written by --core in the same run isn't flagged as missing
         (self.repo / "docs/7_operate/standing-approvals.md").unlink()
         self.commit("x")
-        out2 = self.add("--packs", "jira-status", "--core", "docs/7_operate/standing-approvals.md")
+        out2 = self.add("--packs", "jira", "--core", "docs/7_operate/standing-approvals.md")
         self.assertIn("+ docs/7_operate/standing-approvals.md", out2)
         self.assertNotIn("! docs/7_operate/standing-approvals.md", out2)
 
@@ -529,12 +592,12 @@ class TestAdd(Base):
 
     def test_refusals_and_dry_run(self):
         run("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i", cwd=self.repo)
-        self.assertIn("pass --name", self.add("--packs", "jira-status", expect=2))
-        out = self.add("--packs", "jira-status", "--name", "X", "--dry-run")
+        self.assertIn("pass --name", self.add("--packs", "jira", expect=2))
+        out = self.add("--packs", "jira", "--name", "X", "--dry-run")
         self.assertIn("DRY RUN", out)
         self.assertEqual(self.files(), [])
         (self.repo / "scratch.txt").write_text("x")
-        self.assertIn("uncommitted changes", self.add("--packs", "jira-status", "--name", "X", expect=2))
+        self.assertIn("uncommitted changes", self.add("--packs", "jira", "--name", "X", expect=2))
         self.assertIn("no such pack", self.add("--packs", "nope", "--name", "X", "--allow-dirty", expect=2))
 
 
@@ -628,7 +691,7 @@ class TestNewRepo(unittest.TestCase):
                                "--repo", "o/thing", *extra], capture_output=True, text=True, env=self.env)
 
     def test_creates_configures_gates_and_commits(self):
-        r = self.run_new("--packs", "aws,iac-opentofu,jira-status", "--overlay", "exampleco")
+        r = self.run_new("--packs", "aws,iac-opentofu,jira", "--overlay", "exampleco")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         log = run("git", "log", "--format=%s", "setup/workflow", cwd=self.path).stdout.split("\n")
         self.assertEqual(log[:2], [f"Configure ai-workflow ({configure.VERSION})", "Initial commit"])
@@ -789,9 +852,9 @@ class TestSync(Base):
 
     def test_cache_files_never_ship_and_a_recorded_one_is_dropped(self):
         # 0.11.1: 0.11.0 shipped a `.ruff_cache` file left in a pack folder, and recorded it as managed.
-        self.configure("--packs", "jira-status")
+        self.configure("--packs", "status")
         self.commit("setup")
-        pack = self.layers / "packs/jira-status/files"
+        pack = self.layers / "packs/status/files"
         for junk in (".ruff_cache/0.15.16/362934801565155139", ".ruff_cache/CACHEDIR.TAG",
                      ".claude/skills/friday-status/scripts/__pycache__/check_status_note.cpython-314.pyc",
                      ".pytest_cache/v/cache/lastfailed", "docs/.DS_Store"):
@@ -806,7 +869,7 @@ class TestSync(Base):
         (self.repo / rel).parent.mkdir(parents=True)
         (self.repo / rel).write_text("cache\n")
         m = self.manifest()
-        m["files"][rel] = {"role": "managed", "layer": "packs/jira-status", "sha256": configure.sha(b"cache\n")}
+        m["files"][rel] = {"role": "managed", "layer": "packs/status", "sha256": configure.sha(b"cache\n")}
         m.setdefault("syncs", []).append({"version": "0.11.0", "added": [rel], "files": [rel]})
         (self.repo / ".ai-workflow.json").write_text(json.dumps(m, indent=2) + "\n")
         self.commit("synced with 0.11.0")
@@ -838,7 +901,7 @@ class TestSync(Base):
             self.assertEqual(configure.is_junk(rel), want, rel)
 
     def test_updates_merges_and_leaves_the_rest(self):
-        self.configure("--packs", "jira-status")
+        self.configure("--packs", "status")
         self.commit("setup")  # as new_repo.py does: the history then holds the version ai-workflow wrote
         r = self.repo
         # this repo's own edits
@@ -852,7 +915,7 @@ class TestSync(Base):
         # the new template
         for rel in ("docs/REVIEW_CHECKLIST.md", "docs/OPERATING_MODEL.md"):
             self.template(rel).write_text(self.template(rel).read_text() + "\nA new closing line.\n")
-        sk = self.template(SKILL, "packs/jira-status")
+        sk = self.template(SKILL, "packs/status")
         sk.write_text(sk.read_text() + "\nA new last step.\n")
         edit(self.template("docs/_templates/notice.md"), "# Notice:", "# Heads-up:")
         edit(self.template("docs/7_operate/people.md"), "\n", "\nA new line in a seeded file.\n")
@@ -938,7 +1001,7 @@ class TestSync(Base):
     def test_add_only_repo_syncs_its_files_and_core_files_only(self):
         (self.repo / "CLAUDE.md").write_text("# Mine\n")
         self.commit()
-        self.add("--packs", "jira-status", "--name", "Mine", "--owner", "Alex")
+        self.add("--packs", "jira", "--name", "Mine", "--owner", "Alex")
         self.commit("add")
         scan = "scripts/plain_language_scan.py"
         self.template(scan).write_text(self.template(scan).read_text() + "# a template change\n")
@@ -952,7 +1015,7 @@ class TestSync(Base):
     def test_add_only_repo_gets_block_updates_once_it_pastes_the_block(self):
         (self.repo / "CLAUDE.md").write_text("# Mine\n\nOur own rules.\n")
         self.commit()
-        out = self.add("--packs", "jira-status", "--name", "Mine", "--owner", "Alex", "--claude-rules")
+        out = self.add("--packs", "jira", "--name", "Mine", "--owner", "Alex", "--claude-rules")
         end = "<!-- ai-workflow:managed:end -->"
         block = out[out.index("<!-- ai-workflow:managed:begin"):out.index(end) + len(end)]
         self.assertNotIn("](docs/OPERATING_MODEL.md)", block, "add prints links to missing files as plain text")
