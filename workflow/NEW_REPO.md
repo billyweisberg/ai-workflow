@@ -54,7 +54,7 @@ cd <folder>
 git log --oneline --all            # Initial commit on main; the configure commit on setup/workflow
 git status --porcelain             # empty
 python3 scripts/check-links.py && python3 scripts/plain_language_scan.py --self-test
-grep -rn '\[FILL' CLAUDE.md docs | wc -l   # the first Architect session's to-do list
+grep -rn '\[FILL' CLAUDE.md docs | wc -l   # the new repo's first session's to-do list
 cat .ai-workflow.json | head -20   # version, ai-workflow commit, layers
 ```
 
@@ -80,13 +80,13 @@ gh pr create --base main --head setup/workflow --title "Set up the workflow" --b
 Write the PR body in plain language and scan it first (`python3 scripts/plain_language_scan.py --text <file>`). With
 `iac-opentofu`, the Plan run on this PR is **skipped** ("not set up yet"), not failed. That's expected.
 
-## 6. GitHub settings (TRACKER row 0.7; the owner's go-ahead again, they change who can merge)
+## 6. GitHub settings (the owner's go-ahead again: they change who can merge)
 
 Protect `main`, require the Checks jobs, and (with `iac-opentofu`) create the `apply` environment with required
 reviewers and only `main` allowed. Check with the `gh api` commands in the new repo's `docs/TRACKER.md` row 0.7.
 
 ## 7. Hand off
 
-The new repo's own Architect session does everything else. Tell the owner: open a Claude Code session in the new
+The new repo's own sessions do everything else. Tell the owner: open a Claude Code session in the new
 folder and paste the prompt in `docs/_templates/architect-kickoff.md`, with "Today: fill in the [FILL] markers and
 write the vision". If you keep a list of configured repos, add this one.

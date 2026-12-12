@@ -19,7 +19,7 @@ The token comes from GH_TOKEN and needs to read the environment: in a workflow t
       [--environment apply]
   python3 scripts/check-apply-gate.py --self-test     # offline
 
-Installed by the ai-workflow `iac-opentofu` pack (generalised from an earlier project's).
+Installed by the ai-workflow `iac-opentofu` pack.
 Python 3 standard library only.
 """
 

@@ -6,7 +6,7 @@ description: Run the Friday status routine - read what moved since the last wate
 # Friday status
 
 **Last verified:** not yet run in this repo (installed by ai-workflow {{DATE}}). The checker's offline tests pass
-(`scripts/test_check_status_note.py`). The routine is generalised from one a project has run every Friday since 2026-10-02.
+(`scripts/test_check_status_note.py`).
 Update this line after the first real run here: the date, and what was and wasn't exercised (Jira writes, the note).
 
 The settings, the Jira map and the routine for a person are in
