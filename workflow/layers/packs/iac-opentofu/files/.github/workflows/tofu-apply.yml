@@ -1,7 +1,7 @@
 # Apply on merge to main, after a person approves the run in the `apply` environment (Review deployments).
 # The cloud apply role trusts only that environment's OIDC subject, and a step before any cloud login stops the run
 # if the environment stops requiring an approval or allows a branch other than main.
-# Installed by the ai-tools iac-opentofu pack. Repository variables: TOFU_APPLY_ROLE_ARN, AWS_REGION, and optionally
+# Installed by the ai-workflow iac-opentofu pack. Repository variables: TOFU_APPLY_ROLE_ARN, AWS_REGION, and optionally
 # TOFU_STACK_DIR and TOFU_VERSION. Renaming the environment means changing it here, in the --environment flag below,
 # and in the apply role's trust policy, together.
 # Until the variables and the stack directory exist, the apply job is skipped (not failed) and the run summary says

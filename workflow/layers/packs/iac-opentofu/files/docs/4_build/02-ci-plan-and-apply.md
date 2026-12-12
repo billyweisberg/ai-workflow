@@ -4,7 +4,7 @@
 **Date:** {{DATE}}
 
 How infrastructure changes reach the cloud: **plan on every PR, apply on merge to `main` after a person approves the
-run.** Nobody applies this repo from a workstation. Installed by the ai-tools `iac-opentofu` pack.
+run.** Nobody applies this repo from a workstation. Installed by the ai-workflow `iac-opentofu` pack.
 
 ## The flow
 

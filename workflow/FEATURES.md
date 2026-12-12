@@ -1,6 +1,6 @@
 # What the workflow template sets up
 
-**Version:** workflow 0.11.1 (items 39–48 added in 0.2.0, 49–56 in 0.3.0, 57 in 0.4.0, 58–59 in 0.5.0; § How a repo gets it in 0.6.0; 60–63 and `configure.py add` in 0.7.0; `add --core` and `--claude-rules` in 0.8.0; `sync` in 0.10.0)
+**Version:** workflow 0.12.0 (items 39–48 added in 0.2.0, 49–56 in 0.3.0, 57 in 0.4.0, 58–59 in 0.5.0; § How a repo gets it in 0.6.0; 60–63 and `configure.py add` in 0.7.0; `add --core` and `--claude-rules` in 0.8.0; `sync` in 0.10.0)
 
 Every element `configure.py new` puts in a target repo, plus the ones it deliberately doesn't. Paths are in the
 **target** repo.
@@ -52,7 +52,7 @@ Every element `configure.py new` puts in a target repo, plus the ones it deliber
 | 19 | **Handoffs are kept** | Every filled-in handoff stays in `docs/_handoffs/` after merge. | `docs/_handoffs/` | core | as-is (practice) |
 | 20 | **Builder handoff** | CONTEXT, READ FIRST (with the authority to port from, word for word), DO THIS ONLY, **EVIDENCE (pasted output)**, GATE (with invariants and an independent cross-check when there is no external ground truth), SCOPE FENCE, DISCIPLINE (report marginal or unverified results too; the plain-language gate for cross-repo work; sub-split permission). | `docs/_templates/builder-handoff.md` | core · managed | generalised (the EVIDENCE section is new, from lesson 15; CONTEXT, the authority line, the two gate items and the wider reporting line from a pilot repo's own templates, 0.10.3) |
 | 21 | **Researcher handoff** | One bounded question, sources (with a note on format: documents may need an extractor), honesty mandate (specified / aspirational / absent; search for another copy before giving up; stop at the answer), deliverable shape. | `docs/_templates/researcher-handoff.md` | core · managed | new (ai-workflow's researcher prompt + an earlier project's research handoffs; the format note from a pilot repo, 0.10.3) |
-| 22 | **Architect session handoff** | Where things stand (table with evidence), in flight, waiting on people, next moves ranked, decisions made, **anything generic to back-port to ai-tools**. | `docs/_templates/architect-session-handoff.md` | core · managed | new (an earlier project wrote these by hand; no template existed) |
+| 22 | **Architect session handoff** | Where things stand (table with evidence), in flight, waiting on people, next moves ranked, decisions made, **anything generic to back-port to ai-workflow**. | `docs/_templates/architect-session-handoff.md` | core · managed | new (an earlier project wrote these by hand; no template existed) |
 | 23 | **Proposal** | Work for another repo or team, written for them in plain language, scanned before it goes out. | `docs/_templates/proposal.md` | core · managed | new (an earlier project's `proposal-*.md` practice) |
 | 24 | **Tester handoff** | A synthetic-testing campaign: grounded expected values, correctness-test vs regression-pin, findings report. | `docs/_templates/tester-handoff.md` | **tester** pack · managed | ai-workflow |
 
@@ -66,7 +66,7 @@ Every element `configure.py new` puts in a target repo, plus the ones it deliber
 | 28 | **CI checks** | Offline, every PR: link self-test + check, scanner self-test, every skill's `test_*.py`. Project jobs go below. | `.github/workflows/checks.yml` | core · managed | generalised |
 | 29 | **Self-test convention** | Every gate script proves it fails when it should (`--self-test`, run in CI). | (in the scripts and the operating model) | core | as-is (practice) |
 | 64 | **Lint-clean shipped scripts** | Every Python file a layer ships passes ruff E, F, I, B, UP, ARG, SIM at 100 columns for Python 3.9 and 3.12, so a repo with that lint needn't exclude them. Tested here (D46). | every `.py` under `workflow/layers/` | all layers | new (0.9.0), from a pilot repo's ruff exclude |
-| 59 | **`scripts/` as the home for every script** | `scripts/README.md`: the workflow's gate scripts (managed; change them in ai-tools), the project's own scripts and operator tools (a table to keep), and the rules (stdlib Python, bash only as small files, `--self-test` for gates wired into `checks.yml`, offline tests, `--help`, runbook entries, explicit cloud access, read-only by default). A docs-index row and a `CLAUDE.md` line point to it. | `scripts/README.md` | core · seeded | new (0.5.0; the owner: "add a scripts folder by default") |
+| 59 | **`scripts/` as the home for every script** | `scripts/README.md`: the workflow's gate scripts (managed; change them in ai-workflow), the project's own scripts and operator tools (a table to keep), and the rules (stdlib Python, bash only as small files, `--self-test` for gates wired into `checks.yml`, offline tests, `--help`, runbook entries, explicit cloud access, read-only by default). A docs-index row and a `CLAUDE.md` line point to it. | `scripts/README.md` | core · seeded | new (0.5.0; the owner: "add a scripts folder by default") |
 
 ## 6. Claude Code setup
 
@@ -94,7 +94,7 @@ Every element `configure.py new` puts in a target repo, plus the ones it deliber
 
 | # | Element | What it is | Files | Layer · kind | Source |
 |---|---|---|---|---|---|
-| 37 | **Manifest** | ai-tools version and commit, layers, owner, repo, and each file's role and hash (or "skipped: existed"), so a future `sync` can tell template changes from local edits. | `.ai-workflow.json` | written by `configure.py` | new |
+| 37 | **Manifest** | ai-workflow version and commit, layers, owner, repo, and each file's role and hash (or "skipped: existed"), so a future `sync` can tell template changes from local edits. | `.ai-workflow.json` | written by `configure.py` | new |
 | 38 | **Root README** | Two lines of what the repo is, with links to state, docs index and rules. Skipped if the repo already has one. | `README.md` | core · seeded | new |
 
 ## 9. People, approvals, change and handover (added in 0.2.0)
@@ -142,7 +142,7 @@ Not elements in the target, but how it is made. Kept here so the list is complet
 - **README § Working on this repo**: sessions here maintain the template and create repos; no other repo's session
   does.
 - **`configure.py add <repo> --packs <p> [--overlay <o>]`** (0.7.0): packs into a repo that already exists, configured
-  by ai-tools or not. Writes the packs' files and any core file they need where missing, never touches an existing
+  by ai-workflow or not. Writes the packs' files and any core file they need where missing, never touches an existing
   file (a pack already installed gets only its new files), takes an overlay's text only for those packs, prints the
   `CLAUDE.md` / docs index / TRACKER text to paste, warns about files the text refers to that the repo lacks, and
   records the addition in `.ai-workflow.json` (DEFAULTS D36–D38). No git changes. In 0.8.0: `--core FILE,...` writes
@@ -150,10 +150,10 @@ Not elements in the target, but how it is made. Kept here so the list is complet
   paste, with their links to files the repo lacks (D40–D41). In 0.9.0 those links print as plain text (D47), and a
   pack's core files bring their companions too.
 - **`configure.py sync <repo>`** (0.10.0): brings a configured repo up to the current templates. Unedited managed
-  files are replaced; edited ones get the template's changes by a three-way merge against the file as ai-tools wrote it
-  (re-rendered from the recorded ai-tools commit and checked by hash); the `CLAUDE.md` managed block likewise; new
+  files are replaced; edited ones get the template's changes by a three-way merge against the file as ai-workflow wrote it
+  (re-rendered from the recorded ai-workflow commit and checked by hash); the `CLAUDE.md` managed block likewise; new
   files added; seeded files only listed; nothing deleted; no git changes; recorded under `syncs` (DEFAULTS D48–D52).
-  In 0.11.1 every command reads a layer's files without tool caches or files ai-tools' git ignores, and sync drops a
+  In 0.11.1 every command reads a layer's files without tool caches or files ai-workflow's git ignores, and sync drops a
   cache file an older version recorded (D54).
 
 ## Left out of the template on purpose

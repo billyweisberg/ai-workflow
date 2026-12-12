@@ -6,7 +6,7 @@ What a session in this repo does when the owner says "create and configure a new
 and need no go-ahead. **Steps 5–6 are outward-facing** (they create things on GitHub that other people can see): do
 them only after the owner says yes to that repo, in this session, and quote their words in the report.
 
-In the commands below, `<ai-tools>` is the path to this repo's checkout (for example `~/src/ai-workflow`).
+In the commands below, `<ai-workflow>` is the path to this repo's checkout (for example `~/src/ai-workflow`).
 
 ## 0. Ask, before anything else (one message)
 
@@ -27,7 +27,7 @@ In the commands below, `<ai-tools>` is the path to this repo's checkout (for exa
 
 ```bash
 ls -d <folder> 2>/dev/null && echo "EXISTS: stop and ask"
-python3 <ai-tools>/workflow/configure.py list
+python3 <ai-workflow>/workflow/configure.py list
 ```
 
 If the folder exists, stop: it's someone's work. For a repo that already exists (a clone), use `configure.py new`
@@ -36,9 +36,9 @@ on it directly; `new_repo.py` is only for new folders.
 ## 2. Dry run, then create (local)
 
 ```bash
-python3 <ai-tools>/workflow/new_repo.py <folder> --name "<Display Name>" --owner <owner's name> \
+python3 <ai-workflow>/workflow/new_repo.py <folder> --name "<Display Name>" --owner <owner's name> \
   --repo <owner>/<name> --packs <packs> [--overlay <your overlay>] --dry-run
-python3 <ai-tools>/workflow/new_repo.py <folder> --name "<Display Name>" --owner <owner's name> \
+python3 <ai-workflow>/workflow/new_repo.py <folder> --name "<Display Name>" --owner <owner's name> \
   --repo <owner>/<name> --packs <packs> [--overlay <your overlay>]
 ```
 
@@ -55,7 +55,7 @@ git log --oneline --all            # Initial commit on main; the configure commi
 git status --porcelain             # empty
 python3 scripts/check-links.py && python3 scripts/plain_language_scan.py --self-test
 grep -rn '\[FILL' CLAUDE.md docs | wc -l   # the first Architect session's to-do list
-cat .ai-workflow.json | head -20   # version, ai-tools commit, layers
+cat .ai-workflow.json | head -20   # version, ai-workflow commit, layers
 ```
 
 ## 4. Report to the owner (no GitHub yet)

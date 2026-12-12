@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline tests for configure.py: run `python3 workflow/tests/test_configure.py` from the ai-tools root.
+"""Offline tests for configure.py: run `python3 workflow/tests/test_configure.py` from the ai-workflow root.
 
 Each test configures a throwaway git repo in a temp dir and checks what landed, then runs the target's own gate
 scripts (link checker, scanner self-test) so a template change that breaks them fails here first.
@@ -34,7 +34,7 @@ def run(*args, cwd=None, check=True):
 
 class Base(unittest.TestCase):
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory(prefix="ai-tools-test-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="ai-workflow-test-")
         self.repo = Path(self._tmp.name) / "target"
         self.repo.mkdir()
         run("git", "init", "-q", "-b", "main", cwd=self.repo)
@@ -157,7 +157,7 @@ class TestNew(Base):
         self.assertIn("## ExampleCo: AWS and GitHub", claude)
         self.assertIn("## Status reporting", claude)
         self.assertLess(claude.index("## Accounts & access"), claude.index("## Project rules"))
-        self.assertLess(claude.index("## Status reporting"), claude.index("ai-tools:managed:begin"))
+        self.assertLess(claude.index("## Status reporting"), claude.index("ai-workflow:managed:begin"))
         self.assertNotIn("\n\n\n", claude, "slot handling must not leave double blank lines")
         tracker = (self.repo / "docs/TRACKER.md").read_text()
         self.assertIn("gh api repos/o/demo/environments`\n- [ ] 0.a", tracker)
@@ -427,7 +427,7 @@ class TestJiraStatus(Base):
 
 
 class TestAdd(Base):
-    """configure.py add: packs into a repo that already exists, configured by ai-tools or not."""
+    """configure.py add: packs into a repo that already exists, configured by ai-workflow or not."""
 
     def test_unconfigured_repo_gets_pack_core_file_and_paste_text(self):
         (self.repo / "CLAUDE.md").write_text("# Mine\n")
@@ -495,7 +495,7 @@ class TestAdd(Base):
         self.assertIn("= docs/7_operate/people.md (exists", out)
         # the rules block is printed rendered, with its links to files this repo lacks listed
         self.assertIn("--- the core rules: paste into CLAUDE.md", out)
-        self.assertIn("<!-- ai-tools:managed:begin", out)
+        self.assertIn("<!-- ai-workflow:managed:begin", out)
         self.assertIn("**Alex sends every note.**", out)
         self.assertNotRegex(out, r"\{\{[A-Z][A-Z0-9_]*\}\}")
         self.assertIn("! docs/OPERATING_MODEL.md", out)
@@ -611,7 +611,7 @@ class TestNewRepo(unittest.TestCase):
     """new_repo.py end to end in a temp dir. Git identity comes from the environment so the test runs anywhere."""
 
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory(prefix="ai-tools-newrepo-")
+        self._tmp = tempfile.TemporaryDirectory(prefix="ai-workflow-newrepo-")
         self.path = Path(self._tmp.name) / "thing"
         import os
         # Newer git repacks in the background after a commit (`maintenance --auto --detach`), which races with
@@ -631,7 +631,7 @@ class TestNewRepo(unittest.TestCase):
         r = self.run_new("--packs", "aws,iac-opentofu,jira-status", "--overlay", "exampleco")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         log = run("git", "log", "--format=%s", "setup/workflow", cwd=self.path).stdout.split("\n")
-        self.assertEqual(log[:2], [f"Configure the ai-tools workflow ({configure.VERSION})", "Initial commit"])
+        self.assertEqual(log[:2], [f"Configure ai-workflow ({configure.VERSION})", "Initial commit"])
         self.assertEqual(run("git", "log", "--format=%s", "main", cwd=self.path).stdout.strip(), "Initial commit")
         self.assertEqual(run("git", "status", "--porcelain", cwd=self.path).stdout, "")
         self.assertEqual(run("git", "remote", cwd=self.path).stdout, "", "must not add a remote")
@@ -683,9 +683,9 @@ class TestShippedScripts(unittest.TestCase):
         self.assertEqual(long, [])
 
     def test_ruff_clean_for_python_3_9_and_3_12(self):
-        ruff = os.environ.get("AI_TOOLS_RUFF") or shutil.which("ruff")
+        ruff = os.environ.get("AI_WORKFLOW_RUFF") or shutil.which("ruff")
         if not ruff:
-            self.skipTest("no ruff: set AI_TOOLS_RUFF to a ruff binary, or put ruff on PATH")
+            self.skipTest("no ruff: set AI_WORKFLOW_RUFF to a ruff binary, or put ruff on PATH")
         for target in ("py39", "py312"):
             r = run(ruff, "check", "--isolated", "--no-cache", "--target-version", target, *RUFF_RULES,
                     *map(str, self.shipped()), check=False)
@@ -757,7 +757,7 @@ def edit(path: Path, old: str, new: str):
 
 
 class TestSync(Base):
-    """configure.py sync, against a copy of the layers changed the way a later ai-tools version would change them."""
+    """configure.py sync, against a copy of the layers changed the way a later ai-workflow version would change them."""
 
     def setUp(self):
         super().setUp()
@@ -771,7 +771,7 @@ class TestSync(Base):
         super().tearDown()
 
     def sync(self, *extra, expect=0):
-        configure.LAYERS = self.layers  # "the new ai-tools version"
+        configure.LAYERS = self.layers  # "the new ai-workflow version"
         try:
             out, err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
@@ -811,7 +811,7 @@ class TestSync(Base):
         (self.repo / ".ai-workflow.json").write_text(json.dumps(m, indent=2) + "\n")
         self.commit("synced with 0.11.0")
         out = self.sync()
-        self.assertIn("a cache file an older ai-tools shipped by mistake: dropped from .ai-workflow.json", out)
+        self.assertIn("a cache file an older ai-workflow shipped by mistake: dropped from .ai-workflow.json", out)
         self.assertIn(f"- {rel}", out)
         self.assertIn("Wrote only .ai-workflow.json (recorded the CLAUDE.md block; dropped a cache file from the record)",
                       out)
@@ -822,8 +822,8 @@ class TestSync(Base):
         self.commit("re-synced")
         self.assertIn("Nothing to change.", self.sync())
 
-    def test_files_ai_tools_git_ignores_are_not_template_files(self):
-        root = Path(self._tmp.name) / "fake-ai-tools"
+    def test_files_ai_workflow_git_ignores_are_not_template_files(self):
+        root = Path(self._tmp.name) / "fake-ai-workflow"
         files = root / "layer/files"
         for rel in ("a.md", "scripts/run.py", "secret.local", ".ruff_cache/x", "scripts/__pycache__/run.pyc"):
             (files / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -839,7 +839,7 @@ class TestSync(Base):
 
     def test_updates_merges_and_leaves_the_rest(self):
         self.configure("--packs", "jira-status")
-        self.commit("setup")  # as new_repo.py does: the history then holds the version ai-tools wrote
+        self.commit("setup")  # as new_repo.py does: the history then holds the version ai-workflow wrote
         r = self.repo
         # this repo's own edits
         edit(r / "docs/OPERATING_MODEL.md", "\n", "\nOur note at the top.\n")
@@ -953,7 +953,8 @@ class TestSync(Base):
         (self.repo / "CLAUDE.md").write_text("# Mine\n\nOur own rules.\n")
         self.commit()
         out = self.add("--packs", "jira-status", "--name", "Mine", "--owner", "Alex", "--claude-rules")
-        block = out[out.index("<!-- ai-tools:managed:begin"):out.index("<!-- ai-tools:managed:end -->") + 29]
+        end = "<!-- ai-workflow:managed:end -->"
+        block = out[out.index("<!-- ai-workflow:managed:begin"):out.index(end) + len(end)]
         self.assertNotIn("](docs/OPERATING_MODEL.md)", block, "add prints links to missing files as plain text")
         claude = self.repo / "CLAUDE.md"
         claude.write_text(claude.read_text() + "\n" + block + "\n")
@@ -984,10 +985,10 @@ class TestSync(Base):
         edit(claude, "- **A new working agreement.**", "- **A new working agreement.** Ours, reworded.")
         self.commit("our edit")
         shutil.rmtree(snapshot)
-        shutil.copytree(self.layers, snapshot)  # ai-tools as of the last sync
+        shutil.copytree(self.layers, snapshot)  # ai-workflow as of the last sync
         edit(self.template("CLAUDE.md"), "## Shell\n", "## Shell\n\n- A new shell rule.\n")
 
-        class AiToolsThen:
+        class AiWorkflowThen:
             @staticmethod
             def load_layer(kind, name):
                 configure.LAYERS, now = snapshot, configure.LAYERS
@@ -997,15 +998,15 @@ class TestSync(Base):
                     configure.LAYERS = now
             build_plan = staticmethod(configure.build_plan)
 
-        configure.old_configure = lambda commit: AiToolsThen
+        configure.old_configure = lambda commit: AiWorkflowThen
         out = self.sync()
         self.assertIn("CLAUDE.md managed block: merged", out)
         text = claude.read_text()
         self.assertIn("Ours, reworded.", text)
         self.assertIn("- A new shell rule.", text)
 
-    def test_base_from_the_ai_tools_commit_when_history_lacks_it(self):
-        self.configure()  # not committed: this repo's history can't supply the version ai-tools wrote
+    def test_base_from_the_workflow_commit_when_history_lacks_it(self):
+        self.configure()  # not committed: this repo's history can't supply the version ai-workflow wrote
         edit(self.repo / "docs/OPERATING_MODEL.md", "\n", "\nOur note at the top.\n")
         tpl = self.template("docs/OPERATING_MODEL.md")
         tpl.write_text(tpl.read_text() + "\nA new closing line.\n")
@@ -1014,7 +1015,7 @@ class TestSync(Base):
 
         original = self.saved[0]
 
-        class OldAiTools:  # stands in for ai-tools at the recorded commit: the unchanged layers
+        class OldAiWorkflow:  # stands in for ai-workflow at the recorded commit: the unchanged layers
             @staticmethod
             def load_layer(kind, name):
                 configure.LAYERS, now = original, configure.LAYERS
@@ -1024,14 +1025,14 @@ class TestSync(Base):
                     configure.LAYERS = now
             build_plan = staticmethod(configure.build_plan)
 
-        configure.old_configure = lambda commit: OldAiTools
+        configure.old_configure = lambda commit: OldAiWorkflow
         out = self.sync("--allow-dirty")
         self.assertIn("~ docs/OPERATING_MODEL.md", out)
         om = (self.repo / "docs/OPERATING_MODEL.md").read_text()
         self.assertIn("Our note at the top.", om)
         self.assertIn("A new closing line.", om)
 
-    def test_old_ai_tools_commit_loads(self):
+    def test_old_workflow_commit_loads(self):
         # the oldest commit in this checkout that has configure.py: sync rebuilds old templates from such commits
         first = run("git", "log", "--diff-filter=A", "--format=%h", "--", "configure.py", cwd=WORKFLOW,
                     check=False).stdout.split()
@@ -1040,7 +1041,8 @@ class TestSync(Base):
             self.skipTest("no commit with workflow/configure.py in this checkout yet")
         plan = old.build_plan(configure.layers_from_ids(["core"], old.load_layer),
                               {"PROJECT_NAME": "X", "REPO_SLUG": "o/x", "OWNER": "Alex", "DATE": "2026-01-02"})
-        self.assertIn("<!-- ai-tools:managed:begin", plan["CLAUDE.md"]["content"].decode())
+        # its own marker pattern: commits before 0.12.0 wrote ai-tools:managed markers, later ones ai-workflow:managed
+        self.assertRegex(plan["CLAUDE.md"]["content"].decode(), old.MANAGED_BLOCK)
         self.assertIsNone(configure.old_configure("not-a-commit"))
 
     def test_refusals(self):

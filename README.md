@@ -4,24 +4,23 @@ A way of working with Claude Code on a real project, packaged so a new repo gets
 session plans, reviews and merges; **Builders, Researchers and Testers** each take one scoped unit on their own branch
 and worktree; handoffs, a PR gate and a state file let a fresh session start cold.
 
-`workflow/configure.py` writes that setup into a repo from layers of templates, and keeps it current later. The tool
-calls itself **ai-tools** (in the files it installs, its markers and `.ai-workflow.json`); this repo is where it lives.
+`workflow/configure.py` writes that setup into a repo from layers of templates, and keeps it current later.
 
 Python 3 standard library only. Nothing here talks to a cloud or to GitHub.
 
 ## Set up a repo
 
-In the commands below, `<ai-tools>` is the path to your checkout of this repo.
+In the commands below, `<ai-workflow>` is the path to your checkout of this repo.
 
 ```bash
 # A brand-new repo, end to end (folder, git, configure, gates, local commit; no GitHub):
-python3 <ai-tools>/workflow/new_repo.py ~/src/new-thing --name "New Thing" --owner Alex \
+python3 <ai-workflow>/workflow/new_repo.py ~/src/new-thing --name "New Thing" --owner Alex \
   --repo your-org/new-thing --packs aws,jira-status        # add --dry-run first
 
 # Or step by step, on a repo that already exists (a git repo with no uncommitted changes):
-python3 <ai-tools>/workflow/configure.py new ~/src/new-thing --name "New Thing" --owner Alex \
+python3 <ai-workflow>/workflow/configure.py new ~/src/new-thing --name "New Thing" --owner Alex \
   --repo your-org/new-thing --packs aws,jira-status --dry-run
-python3 <ai-tools>/workflow/configure.py new ~/src/new-thing --name "New Thing" --owner Alex \
+python3 <ai-workflow>/workflow/configure.py new ~/src/new-thing --name "New Thing" --owner Alex \
   --repo your-org/new-thing --packs aws,jira-status
 ```
 
@@ -32,7 +31,7 @@ GitHub steps, is [`workflow/NEW_REPO.md`](workflow/NEW_REPO.md) (the `new-repo` 
 **Add a pack to a repo that already exists** (configured by this tool or not), for example the Friday status routine:
 
 ```bash
-python3 <ai-tools>/workflow/configure.py add ~/src/some-repo --packs jira-status \
+python3 <ai-workflow>/workflow/configure.py add ~/src/some-repo --packs jira-status \
   --name "Some Repo" --owner Alex --dry-run      # then without --dry-run; --name/--owner only if it has no .ai-workflow.json
 ```
 
@@ -44,7 +43,7 @@ markers `sync` keeps current.
 **Bring a configured repo up to the current version** (any repo with `.ai-workflow.json`, from `new` or `add`):
 
 ```bash
-python3 <ai-tools>/workflow/configure.py sync ~/src/some-repo --dry-run --diff   # then without --dry-run
+python3 <ai-workflow>/workflow/configure.py sync ~/src/some-repo --dry-run --diff   # then without --dry-run
 ```
 
 It replaces managed files the repo hasn't edited, merges the template's changes into ones it has (keeping its edits;
@@ -52,7 +51,7 @@ a clash is left alone and shown), does the same for the managed block in `CLAUDE
 files whose template moved on, never touching them. A repo set up with `add` gets only the files it took. No git
 changes: review with `git diff`, run the gates, commit.
 
-`python3 <ai-tools>/workflow/configure.py list` shows the packs and overlays.
+`python3 <ai-workflow>/workflow/configure.py list` shows the packs and overlays.
 
 - **What the template sets up**, element by element: [`workflow/FEATURES.md`](workflow/FEATURES.md)
 - **Defaults chosen while building it** (each one changeable): [`DEFAULTS.md`](DEFAULTS.md)
@@ -92,10 +91,10 @@ here.
 git status --porcelain                              # expect empty
 python3 workflow/tests/test_configure.py            # all pass; 1 skipped without ruff
 /usr/bin/python3 workflow/tests/test_configure.py   # macOS python3 (no PyYAML): 2 skipped
-AI_TOOLS_RUFF=$(which ruff) python3 workflow/tests/test_configure.py   # with ruff: 0 skipped
+AI_WORKFLOW_RUFF=$(which ruff) python3 workflow/tests/test_configure.py   # with ruff: 0 skipped
 ```
 
-The lint test for the shipped scripts needs ruff (`AI_TOOLS_RUFF`, or `ruff` on PATH). Without PyYAML, the full YAML
+The lint test for the shipped scripts needs ruff (`AI_WORKFLOW_RUFF`, or `ruff` on PATH). Without PyYAML, the full YAML
 parse of the `iac-opentofu` workflows is skipped; that pack's safety checks are plain text and run either way. If the
 tests fail before you've touched anything, stop: don't build on a red base.
 

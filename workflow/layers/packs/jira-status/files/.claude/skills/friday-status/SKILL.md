@@ -5,7 +5,7 @@ description: Run the Friday status routine - read what moved since the last wate
 
 # Friday status
 
-**Last verified:** not yet run in this repo (installed by ai-tools {{DATE}}). The checker's offline tests pass
+**Last verified:** not yet run in this repo (installed by ai-workflow {{DATE}}). The checker's offline tests pass
 (`scripts/test_check_status_note.py`). The routine is generalised from one a project has run every Friday since 2026-10-02.
 Update this line after the first real run here: the date, and what was and wasn't exercised (Jira writes, the note).
 
@@ -26,7 +26,7 @@ page wins: it is tuned to this project.
 
 1. **Settings.** Read the Settings table and the map in `docs/7_operate/jira/README.md`. Anything still to fill (epic,
    project, who gets the note, who reads it): ask {{OWNER}}, and fill it in with the watermark PR. If the page has no
-   Settings table (installed before ai-tools workflow 0.7.0), ask for the same values and add the table.
+   Settings table (installed before workflow 0.7.0), ask for the same values and add the table.
 2. **What moved.** Find the last "Friday status <date>" watermark in `docs/PROJECT_STATE.md`. Read the CURRENT STATUS
    block and TRACKER's decision log since then; read the Jira issues on the map with the session's Jira tools (status,
    description checkboxes, last comment). Confirm any live claim against the system itself. If weeks were missed,

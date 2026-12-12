@@ -2,9 +2,9 @@
 
 Every script this repo runs: the workflow's own gate scripts, and {{PROJECT_NAME}}'s scripts and operator tools.
 
-## The workflow's scripts (installed by ai-tools: don't edit them here)
+## The workflow's scripts (installed by ai-workflow: don't edit them here)
 
-Change these in ai-tools, then run `configure.py sync` here, so every project gets the fix. `.ai-workflow.json` lists them as `managed`.
+Change these in ai-workflow, then run `configure.py sync` here, so every project gets the fix. `.ai-workflow.json` lists them as `managed`.
 
 | Script | What it does |
 |---|---|

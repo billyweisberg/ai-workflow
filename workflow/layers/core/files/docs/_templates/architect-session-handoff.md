@@ -32,6 +32,6 @@ Verify against the live systems and GitHub, not against this file. If something 
 
 - <decision> (<who>, <date>), recorded in <ADR / TRACKER decision log>.
 
-## Anything generic to back-port to ai-tools?
+## Anything generic to back-port to ai-workflow?
 
 - <a lesson every project should get, or "none">

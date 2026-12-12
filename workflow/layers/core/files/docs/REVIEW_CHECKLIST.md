@@ -1,6 +1,6 @@
 # Architect review checklist (every Builder PR)
 
-Keep this open while reviewing. **Run and read — never trust the PR summary.** Managed by ai-tools; the
+Keep this open while reviewing. **Run and read — never trust the PR summary.** Managed by ai-workflow; the
 project's own watch-items go in [`PROJECT_STATE.md`](PROJECT_STATE.md) and the unit's handoff.
 
 ## 0. Orient

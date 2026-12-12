@@ -12,7 +12,7 @@
 
 ## Phase 0: Foundations
 
-- [x] 0.1 Repo configured with the ai-tools workflow ({{DATE}})
+- [x] 0.1 Repo configured with ai-workflow ({{DATE}})
 - [ ] 0.2 Every `[FILL]` in `CLAUDE.md` and `docs/` filled in or deleted
 - [ ] 0.3 Vision and requirements written (`1_vision/01-vision-and-requirements.md`), each requirement citing its evidence
 - [ ] 0.4 Current state researched (`0_research/`)
@@ -38,4 +38,4 @@
 
 ## Decision log *(append-only, newest last)*
 
-- **{{DATE}}: repo configured.** The ai-tools workflow was installed (version recorded in `.ai-workflow.json`).
+- **{{DATE}}: repo configured.** ai-workflow was installed (version recorded in `.ai-workflow.json`).

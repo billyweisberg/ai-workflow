@@ -1,6 +1,6 @@
 # Operating model: Architect / Builder / Researcher / Tester
 
-How work moves in this repo when it is built with Claude across many sessions. Installed from ai-tools; improve it there
+How work moves in this repo when it is built with Claude across many sessions. Installed from ai-workflow; improve it there
 and bring it back with `configure.py sync`, so every project gets the change.
 
 ## The three ideas
@@ -172,5 +172,5 @@ with evidence), keep everything else in the ideas backlog, and write the [steady
 
 ## Improving this file
 
-This file is managed by ai-tools. When a project learns something generic, change it in ai-tools (with a CHANGELOG line)
-and bring it back here with `python3 <path to ai-tools>/workflow/configure.py sync .`, so every project gets it.
+This file is managed by ai-workflow. When a project learns something generic, change it in ai-workflow (with a CHANGELOG line)
+and bring it back here with `python3 <path to ai-workflow>/workflow/configure.py sync .`, so every project gets it.
