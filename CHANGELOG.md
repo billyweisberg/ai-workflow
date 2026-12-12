@@ -19,6 +19,9 @@ This repo is now the tool's permanent home. Wording that only made sense during 
   decisions stay.
 - **`workflow/NEW_REPO.md`** passes the plain-language scanner.
 - The `new-repo` skill's Last verified line is dated, from a run on this machine with every layer.
+- **This repo's own CI** (`.github/workflows/tests.yml`): the tests on Python 3.9 and on 3.12 with ruff and PyYAML,
+  where nothing may skip; the link check; and the plain-language scan of `README.md`, `CLAUDE.md` and
+  `workflow/NEW_REPO.md`. It doesn't change what configured repos get.
 
 ## workflow 0.12.0 (2026-12-12)
 

@@ -41,6 +41,10 @@ and the full YAML check of the `iac-opentofu` workflows without PyYAML. That pac
 run either way. How many skip depends on the machine; say which ones did. If the tests fail before you've touched
 anything, stop: don't build on a red base.
 
+CI ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs the same on every PR: the tests on Python 3.9
+and on Python 3.12 with ruff and PyYAML (where nothing may skip), the link check, and the plain-language scan of `README.md`,
+this file and `workflow/NEW_REPO.md`. It doesn't replace running them here first.
+
 ## Changing the template
 
 1. **Edit the layer, never a configured repo.** `workflow/layers/core/` (always installed), `packs/<name>/`,
