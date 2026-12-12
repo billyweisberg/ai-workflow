@@ -1,0 +1,111 @@
+# Apply on merge to main, after a person approves the run in the `apply` environment (Review deployments).
+# The cloud apply role trusts only that environment's OIDC subject, and a step before any cloud login stops the run
+# if the environment stops requiring an approval or allows a branch other than main.
+# Installed by the ai-tools iac-opentofu pack. Repository variables: TOFU_APPLY_ROLE_ARN, AWS_REGION, and optionally
+# TOFU_STACK_DIR and TOFU_VERSION. Renaming the environment means changing it here, in the --environment flag below,
+# and in the apply role's trust policy, together.
+# Until the variables and the stack directory exist, the apply job is skipped (not failed) and the run summary says
+# what is missing. The `setup` job only decides whether to run; it has no credentials and can't bypass the approval
+# or the gate check, which stay on the apply job itself.
+name: Apply
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/**"
+      - "modules/**"
+      - ".github/workflows/tofu-apply.yml"
+      - "scripts/tofu-ci-ready.sh"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  actions: read # lets the gate check read the environment's settings
+
+concurrency:
+  group: tofu-${{ vars.TOFU_STACK_DIR || 'stacks/main' }}
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    name: Is OpenTofu CI set up?
+    runs-on: ubuntu-24.04
+    # No cloud credentials and no environment here: this job only decides whether the apply job runs.
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.ready.outputs.ready }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Check the setup
+        id: ready
+        env:
+          WORKFLOW: Apply
+          ROLE_VAR: TOFU_APPLY_ROLE_ARN
+          ROLE_ARN: ${{ vars.TOFU_APPLY_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          STACK_DIR: ${{ vars.TOFU_STACK_DIR || 'stacks/main' }}
+        run: bash scripts/tofu-ci-ready.sh
+
+  apply:
+    name: tofu apply
+    needs: setup
+    if: needs.setup.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    environment: apply
+    env:
+      STACK_DIR: ${{ vars.TOFU_STACK_DIR || 'stacks/main' }}
+      # Always the merged commit, since this only runs from main.
+      TF_VAR_git_sha: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: The apply environment is still protected
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check-apply-gate.py --environment apply
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ vars.TOFU_VERSION || '1.12.6' }}
+          tofu_wrapper: false
+
+      - name: Assume the apply role
+        uses: aws-actions/configure-aws-credentials@ec61189d14ec14c8efccab744f656cffd0e33f37 # v6.1.0
+        with:
+          role-to-assume: ${{ vars.TOFU_APPLY_ROLE_ARN }}
+          role-session-name: ${{ github.event.repository.name }}-apply
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: tofu init
+        run: cd "$STACK_DIR" && tofu init -input=false
+
+      - name: tofu validate
+        run: cd "$STACK_DIR" && tofu validate
+
+      # Plan and apply the same saved plan, so what is applied is what this run planned.
+      - name: tofu plan
+        run: |
+          set -o pipefail
+          cd "$STACK_DIR"
+          tofu plan -input=false -no-color -lock-timeout=5m -out=tfplan | tee plan.txt
+
+      - name: tofu apply
+        run: |
+          set -o pipefail
+          cd "$STACK_DIR"
+          tofu apply -input=false -no-color -auto-approve tfplan | tee apply.txt
+
+      - name: Summarise the apply
+        if: always()
+        run: |
+          {
+            echo "## tofu apply: $STACK_DIR"
+            echo
+            echo '```'
+            tail -c 60000 "$STACK_DIR/apply.txt" 2>/dev/null || tail -c 20000 "$STACK_DIR/plan.txt" 2>/dev/null || echo 'no output'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

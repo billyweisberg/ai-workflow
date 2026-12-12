@@ -1,0 +1,1 @@
+- [ ] 0.a Accounts table in `CLAUDE.md` filled in; `bash scripts/aws-profile-check.sh` prints OK for every profile

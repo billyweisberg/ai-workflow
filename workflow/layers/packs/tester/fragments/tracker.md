@@ -1,0 +1,1 @@
+- [ ] 0.t Decide what the first Tester campaign covers, and where "correct" comes from (spec, hand-derived values)

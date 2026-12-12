@@ -1,0 +1,17 @@
+# Project-specific codes for scripts/plain_language_scan.py, on top of its built-in defaults
+# (ADR-nnn, FR-/NFR-/REQ-/OQ-n, Fnn, unit IDs like 1.2a, "Phase 2" or "Phase B", "research nn",
+# workflow jargon).
+#
+# To find this project's codes, run:   python3 scripts/plain_language_scan.py --suggest
+# It lists code-like words in the repo's Markdown, how often each shape appears, and a line to
+# add here for each. Add the internal ones; a shape that is also a real term (S3, P1 for a
+# priority) needs a narrower pattern or an allow line.
+#
+# One per line:   <kind>: <regex>     flags a code
+#                 allow: <regex>      blanks matching text before scanning (for false positives)
+# Python regex syntax. Blank lines and # comments are ignored.
+#
+# Examples:
+#   section reference: §\s?\d+(?:\.\d+)*
+#   review-finding code: \bS\d{1,2}\b
+#   allow: \bS3\b

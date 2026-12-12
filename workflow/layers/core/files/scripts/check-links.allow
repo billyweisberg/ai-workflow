@@ -1,0 +1,2 @@
+# Known broken Markdown links that check-links.py reports as allowed.
+# One `path:line` per entry. Keep this file short: fix the link instead.

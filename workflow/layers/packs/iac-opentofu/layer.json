@@ -1,0 +1,14 @@
+{
+  "description": "OpenTofu: plan on PR / apply on merge behind an approval environment, OIDC roles, git-SHA rule, plan-review skill (needs aws)",
+  "requires": ["aws"],
+  "seeded": [
+    ".github/workflows/tofu-plan.yml",
+    ".github/workflows/tofu-apply.yml",
+    "docs/4_build/02-ci-plan-and-apply.md"
+  ],
+  "slots": {
+    "SLOT_CLAUDE_EXTRA": "fragments/claude.md",
+    "SLOT_DOCS_INDEX_ROWS": "fragments/docs-index.md",
+    "SLOT_TRACKER_ROWS": "fragments/tracker.md"
+  }
+}

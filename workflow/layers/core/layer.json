@@ -1,0 +1,20 @@
+{
+  "description": "The workflow itself: CLAUDE.md, operating model, state, tracker, docs tree, templates, generic scripts, CI checks",
+  "seeded": [
+    "CLAUDE.md",
+    "README.md",
+    ".gitignore",
+    "docs/README.md",
+    "docs/PROJECT_STATE.md",
+    "docs/PROJECT_STATE-history.md",
+    "docs/TRACKER.md",
+    "docs/1_vision/01-vision-and-requirements.md",
+    "docs/3_plan/01-ideas-backlog.md",
+    "docs/8_issues/01-findings-register.md",
+    "scripts/check-links.allow",
+    "scripts/plain_language_patterns.txt",
+    "docs/7_operate/people.md",
+    "docs/7_operate/standing-approvals.md",
+    "scripts/README.md"
+  ]
+}

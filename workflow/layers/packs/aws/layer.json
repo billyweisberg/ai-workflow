@@ -1,0 +1,10 @@
+{
+  "description": "AWS: accounts table, profile and go-ahead rules in CLAUDE.md, local tooling doc",
+  "seeded": [
+    "docs/4_build/01-local-tooling.md"
+  ],
+  "slots": {
+    "SLOT_CLAUDE_ACCESS": "fragments/claude-access.md",
+    "SLOT_TRACKER_ROWS": "fragments/tracker.md"
+  }
+}
