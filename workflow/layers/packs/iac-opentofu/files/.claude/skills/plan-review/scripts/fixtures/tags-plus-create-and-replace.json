@@ -1,0 +1,123 @@
+{
+ "format_version": "1.2",
+ "comment": "hand-made in the shape tofu show -json writes; values are fake",
+ "resource_changes": [
+  {
+   "address": "aws_s3_bucket.logs",
+   "type": "aws_s3_bucket",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "bucket": "logs",
+     "tags": {
+      "team": "a"
+     },
+     "tags_all": {
+      "team": "a"
+     }
+    },
+    "after": {
+     "bucket": "logs",
+     "tags": {
+      "team": "a",
+      "application": "b"
+     },
+     "tags_all": {
+      "team": "a",
+      "application": "b"
+     }
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "aws_ssm_parameter.p",
+   "type": "aws_ssm_parameter",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "/p",
+     "value_wo": null,
+     "tags": {}
+    },
+    "after": {
+     "name": "/p",
+     "value_wo": null,
+     "tags": {
+      "team": "a"
+     }
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "aws_iam_role_policy.r",
+   "type": "aws_iam_role_policy",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "name": "r",
+     "policy": "{\"Version\":\"2012-10-17\"}"
+    },
+    "after": {
+     "name": "r"
+    },
+    "after_unknown": {
+     "policy": true
+    }
+   }
+  },
+  {
+   "address": "data.aws_iam_policy_document.d",
+   "mode": "data",
+   "type": "aws_iam_policy_document",
+   "change": {
+    "actions": [
+     "read"
+    ],
+    "before": null,
+    "after": {},
+    "after_unknown": {
+     "json": true
+    }
+   }
+  },
+  {
+   "address": "aws_s3_bucket.new",
+   "type": "aws_s3_bucket",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "bucket": "new"
+    },
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "aws_instance.x",
+   "type": "aws_instance",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "before": {
+     "ami": "a"
+    },
+    "after": {
+     "ami": "b"
+    },
+    "after_unknown": {}
+   }
+  }
+ ]
+}

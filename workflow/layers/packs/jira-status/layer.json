@@ -1,0 +1,20 @@
+{
+  "description": "Jira map and the Friday status routine: settings, recording plan, friday-status skill with a note-shape check",
+  "seeded": [
+    "docs/7_operate/jira/README.md"
+  ],
+  "expects": [
+    "CLAUDE.md",
+    "docs/PROJECT_STATE.md",
+    "docs/TRACKER.md",
+    "docs/7_operate/standing-approvals.md"
+  ],
+  "core_files": [
+    "scripts/plain_language_scan.py"
+  ],
+  "slots": {
+    "SLOT_CLAUDE_EXTRA": "fragments/claude.md",
+    "SLOT_DOCS_INDEX_ROWS": "fragments/docs-index.md",
+    "SLOT_TRACKER_ROWS": "fragments/tracker.md"
+  }
+}

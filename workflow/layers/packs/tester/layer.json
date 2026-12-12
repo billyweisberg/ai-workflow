@@ -1,0 +1,6 @@
+{
+  "description": "Tester role: the synthetic-testing campaign handoff template",
+  "slots": {
+    "SLOT_TRACKER_ROWS": "fragments/tracker.md"
+  }
+}

@@ -1,0 +1,104 @@
+# Plan on every PR that touches the infrastructure code. Read-only: the plan role's only write is the state lock.
+# Installed by the ai-tools iac-opentofu pack. Set these repository variables (Settings → Secrets and variables →
+# Actions → Variables): TOFU_PLAN_ROLE_ARN, AWS_REGION, and optionally TOFU_STACK_DIR (default stacks/main) and
+# TOFU_VERSION. Setup and the trust policy: docs/4_build/02-ci-plan-and-apply.md.
+# Until those variables and the stack directory exist, the plan job is skipped (not failed) and the run summary
+# says what is missing, so the setup PR itself stays green.
+name: Plan
+
+on:
+  pull_request:
+    paths:
+      - "stacks/**"
+      - "modules/**"
+      - ".github/workflows/tofu-plan.yml"
+      - ".github/workflows/tofu-apply.yml"
+      - "scripts/check-apply-gate.py"
+      - "scripts/tofu-ci-ready.sh"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # request the OIDC token
+  contents: read
+
+concurrency:
+  # One plan or apply at a time per stack, so a plan doesn't fight a running apply for the lock.
+  group: tofu-${{ vars.TOFU_STACK_DIR || 'stacks/main' }}
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    name: Is OpenTofu CI set up?
+    runs-on: ubuntu-24.04
+    # No cloud credentials and no environment here: this job only decides whether the plan job runs.
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.ready.outputs.ready }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      # Runs on every PR, set up or not: the apply gate's own check must fail when it should.
+      - name: The apply gate check fails when it should
+        run: python3 scripts/check-apply-gate.py --self-test
+
+      - name: Check the setup
+        id: ready
+        env:
+          WORKFLOW: Plan
+          ROLE_VAR: TOFU_PLAN_ROLE_ARN
+          ROLE_ARN: ${{ vars.TOFU_PLAN_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          STACK_DIR: ${{ vars.TOFU_STACK_DIR || 'stacks/main' }}
+        run: bash scripts/tofu-ci-ready.sh
+
+  plan:
+    name: tofu plan
+    needs: setup
+    if: needs.setup.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      STACK_DIR: ${{ vars.TOFU_STACK_DIR || 'stacks/main' }}
+      # The commit that produced this plan, for a traceability tag. Without it the variable's default shows a
+      # phantom change on every plan.
+      TF_VAR_git_sha: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ vars.TOFU_VERSION || '1.12.6' }}
+          tofu_wrapper: false
+
+      - name: tofu fmt
+        run: tofu fmt -check -recursive -diff
+
+      - name: Assume the plan role
+        uses: aws-actions/configure-aws-credentials@ec61189d14ec14c8efccab744f656cffd0e33f37 # v6.1.0
+        with:
+          role-to-assume: ${{ vars.TOFU_PLAN_ROLE_ARN }}
+          role-session-name: ${{ github.event.repository.name }}-plan
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: tofu init
+        run: cd "$STACK_DIR" && tofu init -input=false
+
+      - name: tofu validate
+        run: cd "$STACK_DIR" && tofu validate
+
+      - name: tofu plan
+        run: |
+          set -o pipefail
+          cd "$STACK_DIR"
+          tofu plan -input=false -no-color -lock-timeout=5m -out=tfplan | tee plan.txt
+
+      - name: Summarise the plan
+        if: always()
+        run: |
+          {
+            echo "## tofu plan: $STACK_DIR"
+            echo
+            echo '```'
+            tail -c 60000 "$STACK_DIR/plan.txt" 2>/dev/null || echo 'plan did not produce output'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

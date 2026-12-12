@@ -1,0 +1,3 @@
+- [ ] 0.i1 State backend, plan role and apply role created; trust uses the subject from `gh api repos/{{REPO_SLUG}}/actions/oidc/customization/sub`
+- [ ] 0.i2 `apply` environment protected (`check-apply-gate.py` passes live) and the repository variables set
+- [ ] 0.i3 First PR plan green in CI; first approved apply on merge; `plan-review`'s Last verified line updated on a real plan

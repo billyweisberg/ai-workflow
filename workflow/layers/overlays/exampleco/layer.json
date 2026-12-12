@@ -1,0 +1,8 @@
+{
+  "description": "A made-up organisation, as a model for your own: cloud sign-in, profile naming, tags, GitHub OIDC subjects, Jira site and where the Friday note goes (needs aws)",
+  "requires": ["aws"],
+  "slots": {
+    "SLOT_CLAUDE_ACCESS": "fragments/claude-access.md",
+    "SLOT_JIRA_ORG": "fragments/jira.md"
+  }
+}
