@@ -26,7 +26,7 @@ are not codes. A code right next to its full link is allowed by the rule but is 
 it. It can't judge plainness: read the text as someone who has never seen this repo. A PR that
 quotes old text (a before/after) shows hits in the quote; the rule is for the new text.
 
-Installed by ai-tools (merged from two earlier projects' scanners). Python 3 standard library only.
+Installed by ai-workflow (merged from two earlier scanners). Python 3 standard library only.
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@
 >
 > **Keep this block to about 40 lines.** When it grows past that, move the older paragraphs verbatim into the history file.
 >
-> **Where we are:** the repo was configured with the ai-tools workflow on {{DATE}}. Nothing is built yet.
+> **Where we are:** the repo was configured with ai-workflow on {{DATE}}. Nothing is built yet.
 >
 > **Session handoff:** none yet. When an Architect session ends, it writes `_handoffs/architect-YYYY-MM-DD-<slug>.md`
 > from [the template](_templates/architect-session-handoff.md) and links it here.
@@ -49,6 +49,6 @@ plan and decision log: [`TRACKER.md`](TRACKER.md)
 
 ## The things that cost the most to learn
 
-Project-specific lessons, numbered, newest last. (Generic ones go back to ai-tools' operating model.)
+Project-specific lessons, numbered, newest last. (Generic ones go back to ai-workflow's operating model.)
 
 1. [FILL: as they happen.]

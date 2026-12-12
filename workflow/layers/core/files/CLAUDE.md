@@ -28,7 +28,7 @@ Numbered so they can be cited. Every rule says *why*, so a future session can te
 | [FILL] | [FILL] |
 
 {{SLOT_CLAUDE_EXTRA}}
-<!-- ai-tools:managed:begin (generic workflow rules from ai-tools; edit in ai-tools, not here) -->
+<!-- ai-workflow:managed:begin (generic workflow rules from ai-workflow; edit in ai-workflow, not here) -->
 ## Working agreements
 
 - **Verify by reading or running, never by trusting a summary**, including a subagent's summary or your own earlier note.
@@ -114,7 +114,7 @@ dashes, and a reading grade above 8. It can't judge plainness for you. Add this 
 - Decisions become ADRs in [`docs/2_design/adr/`](docs/2_design/adr/), one per decision. Read them before proposing a
   design change.
 - **Never commit a secret.** Pull secrets from a secrets store at run time.
-- **Scripts live in [`scripts/`](scripts/)**: the workflow's gate scripts (managed by ai-tools; change them there) and
+- **Scripts live in [`scripts/`](scripts/)**: the workflow's gate scripts (managed by ai-workflow; change them there) and
   this project's own scripts and operator tools (tested Python, a `--self-test` for gates, run in CI from `checks.yml`).
   [`scripts/README.md`](scripts/README.md) lists them and the rules.
 
@@ -122,4 +122,4 @@ dashes, and a reading grade above 8. It can't judge plainness for you. Add this 
 
 Tested procedures with scripts live in [`.claude/skills/`](.claude/skills/). Use them instead of re-deriving the steps,
 and read each one's **Last verified** line before trusting it. Conventions: [`.claude/skills/README.md`](.claude/skills/README.md).
-<!-- ai-tools:managed:end -->
+<!-- ai-workflow:managed:end -->

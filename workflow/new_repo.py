@@ -11,7 +11,7 @@ Steps (each printed as it runs):
   4. configure.py new with the given layers;
   5. `git add -A`, then every gate the layers installed: check-links.py, the scanner's and the apply gate's
      self-tests, and every .claude/skills/*/scripts/test_*.py;
-  6. only if every gate passed: commit on setup/workflow ("Configure the ai-tools workflow (<version>)").
+  6. only if every gate passed: commit on setup/workflow ("Configure ai-workflow (<version>)").
 
 It never creates a GitHub repo, adds a remote or pushes: those are outward-facing and need the owner's go-ahead (see
 workflow/NEW_REPO.md). --dry-run prints the plan and what configure.py would write, and creates nothing.
@@ -114,8 +114,8 @@ def main(argv: list[str] | None = None) -> int:
               file=sys.stderr)
         return 1
 
-    sh(repo, "git", "commit", "-q", "-m", f"Configure the ai-tools workflow ({configure.VERSION})",
-       "-m", "Created with ai-tools workflow/new_repo.py. The [FILL] markers are for the first Architect session.")
+    sh(repo, "git", "commit", "-q", "-m", f"Configure ai-workflow ({configure.VERSION})",
+       "-m", "Created with ai-workflow's workflow/new_repo.py. The [FILL] markers are for the first Architect session.")
     sha = sh(repo, "git", "rev-parse", "--short", "HEAD").stdout.strip()
     print(f"6. committed {sha} on {BRANCH}")
     print(f"""

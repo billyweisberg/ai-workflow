@@ -35,7 +35,7 @@ USAGE
     python3 scripts/check-links.py --self-test
 
 Python 3 standard library only. No network, no cloud, no credentials.
-Installed by ai-tools (generalised from an earlier project's scripts/check-links.py).
+Installed by ai-workflow (generalised from an earlier project's scripts/check-links.py).
 """
 
 from __future__ import annotations

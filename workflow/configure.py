@@ -12,7 +12,7 @@
 What `new` does:
   - renders the core layer, the chosen packs and the overlay into <target> ({{NAME}} placeholders, SLOT_* fragments);
   - skips any file that already exists (--force overwrites it);
-  - writes .ai-workflow.json: the ai-tools version and commit, the layers, and every file's role (managed or seeded)
+  - writes .ai-workflow.json: the ai-workflow version and commit, the layers, and every file's role (managed or seeded)
     and hash, so a later `sync` can tell template changes from local edits;
   - lists the [FILL] markers left for the first Architect session.
 
@@ -29,12 +29,12 @@ What `add` does, on a repo that already exists (configured with `new` or not):
     and warns about files the new text refers to that the repo doesn't have;
   - records the addition in .ai-workflow.json (creating it for a repo that has none). No git changes either.
 
-What `sync` does, on a repo with .ai-workflow.json (from `new` or `add`), to bring it to this ai-tools version:
-  - a managed file unedited since ai-tools wrote it (its hash matches the record) is replaced with the new template;
-  - a managed file edited here, whose template also changed, is merged three ways: the version ai-tools wrote (re-
-    rendered from the ai-tools commit the record names, and checked against the recorded hash), this repo's version
+What `sync` does, on a repo with .ai-workflow.json (from `new` or `add`), to bring it to this ai-workflow version:
+  - a managed file unedited since ai-workflow wrote it (its hash matches the record) is replaced with the new template;
+  - a managed file edited here, whose template also changed, is merged three ways: the version ai-workflow wrote (re-
+    rendered from the ai-workflow commit the record names, and checked against the recorded hash), this repo's version
     and the new template. A clean merge is written and listed; a conflict is left alone and listed (--diff shows it);
-  - the ai-tools managed block in CLAUDE.md is treated the same way; the rest of CLAUDE.md is the project's;
+  - the ai-workflow managed block in CLAUDE.md is treated the same way; the rest of CLAUDE.md is the project's;
   - a seeded file is never touched; if its template changed since it was written, sync says so (--diff shows how);
   - a new file in an installed layer is added; a removed one is listed, never deleted;
   - records what it did in .ai-workflow.json (`syncs`). No git changes; review with git diff.
@@ -61,7 +61,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-VERSION = "0.11.1"
+VERSION = "0.12.0"
 HERE = Path(__file__).resolve().parent
 LAYERS = HERE / "layers"
 MANIFEST = ".ai-workflow.json"
@@ -155,8 +155,8 @@ _IGNORED: dict[Path, set[str]] = {}
 
 
 def git_ignored(root: Path) -> set[str]:
-    """Files under root that ai-tools' own git ignores (paths relative to root): they aren't part of the template.
-    Empty when ai-tools isn't a git checkout (an exported copy), where is_junk still applies."""
+    """Files under root that ai-workflow's own git ignores (paths relative to root): they aren't part of the template.
+    Empty when ai-workflow isn't a git checkout (an exported copy), where is_junk still applies."""
     if root not in _IGNORED:
         r = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
                             "--", "."], capture_output=True, text=True)
@@ -238,7 +238,7 @@ def origin_slug(target: Path) -> str | None:
     return m.group(1) if m else None
 
 
-def ai_tools_commit() -> str:
+def workflow_commit() -> str:
     sha = git(HERE, "rev-parse", "--short", "HEAD", check=False) or "uncommitted"
     dirty = git(HERE, "status", "--porcelain", "--", ".", check=False)
     return sha + ("-dirty" if dirty else "")
@@ -307,9 +307,9 @@ def cmd_new(a: argparse.Namespace) -> int:
             dst.chmod(item["mode"])
 
     manifest = {
-        "tool": "ai-tools/workflow",
+        "tool": "ai-workflow",
         "version": VERSION,
-        "ai_tools_commit": ai_tools_commit(),
+        "workflow_commit": workflow_commit(),
         "configured": values["DATE"],
         "project_name": a.name,
         "owner": a.owner,
@@ -350,7 +350,7 @@ Next:
 # Where each slot's text lives in a configured repo, for the paste instructions `add` prints.
 SLOT_HOME = {
     "SLOT_CLAUDE_ACCESS": "CLAUDE.md, a section above the project rules",
-    "SLOT_CLAUDE_EXTRA": "CLAUDE.md, a section above the ai-tools managed block (or near the end, if it has none)",
+    "SLOT_CLAUDE_EXTRA": "CLAUDE.md, a section above the ai-workflow managed block (or near the end, if it has none)",
     "SLOT_DOCS_INDEX_ROWS": "docs/README.md, rows of the index table (paths are relative to docs/)",
     "SLOT_TRACKER_ROWS": "docs/TRACKER.md, rows of the Phase 0 / foundations list (paths are relative to docs/)",
 }
@@ -365,7 +365,7 @@ CORE_COMPANIONS = {
     "scripts/check-links.py": ["scripts/check-links.allow"],
     "scripts/plain_language_scan.py": ["scripts/plain_language_patterns.txt"],
 }
-MANAGED_BLOCK = re.compile(r"<!-- ai-tools:managed:begin.*?<!-- ai-tools:managed:end -->\n?", re.S)
+MANAGED_BLOCK = re.compile(r"<!-- ai-workflow:managed:begin.*?<!-- ai-workflow:managed:end -->\n?", re.S)
 MD_LINK = re.compile(r"\[([^\]]*)\]\(([^)#\s]+)(#[^)\s]*)?\)")
 
 
@@ -435,12 +435,12 @@ def cmd_add(a: argparse.Namespace) -> int:
 
     ids = [layer_id(s) for s in layers]
     new_ids = [i for i in ids if i not in present]
-    addition = {"version": VERSION, "ai_tools_commit": ai_tools_commit(), "date": values["DATE"], "layers": ids,
+    addition = {"version": VERSION, "workflow_commit": workflow_commit(), "date": values["DATE"], "layers": ids,
                 "files_written": written}
     if core:
         addition["core_files"] = core
     if manifest is None:
-        manifest = {"tool": "ai-tools/workflow", "version": VERSION, "ai_tools_commit": addition["ai_tools_commit"],
+        manifest = {"tool": "ai-workflow", "version": VERSION, "workflow_commit": addition["workflow_commit"],
                     "configured": None, "project_name": name, "owner": values["OWNER"], "repo": slug,
                     "layers": [], "files": {}}
     manifest["layers"] = list(manifest.get("layers", [])) + new_ids
@@ -507,7 +507,7 @@ _OLD: dict[str, object] = {}
 
 
 def old_configure(commit: str):
-    """ai-tools' own configure.py as it was at `commit` (with that commit's layers), or None if it can't be had."""
+    """ai-workflow's own configure.py as it was at `commit` (with that commit's layers), or None if it can't be had."""
     commit = re.sub(r"-dirty$", "", commit or "")
     if commit in _OLD:
         return _OLD[commit]
@@ -515,14 +515,14 @@ def old_configure(commit: str):
     if re.fullmatch(r"[0-9a-f]{4,40}", commit or ""):
         r = subprocess.run(["git", "-C", str(HERE.parent), "archive", commit, "workflow"], capture_output=True)
         if r.returncode == 0:
-            tmp = Path(tempfile.mkdtemp(prefix=f"ai-tools-{commit}-"))
+            tmp = Path(tempfile.mkdtemp(prefix=f"ai-workflow-{commit}-"))
             atexit.register(shutil.rmtree, tmp, True)
             with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tar:
                 try:
                     tar.extractall(tmp, filter="data")
                 except TypeError:  # Python before 3.12 (and 3.9.6 on macOS) has no filter argument
                     tar.extractall(tmp)
-            spec = importlib.util.spec_from_file_location(f"ai_tools_configure_{commit}", tmp / "workflow/configure.py")
+            spec = importlib.util.spec_from_file_location(f"ai_workflow_configure_{commit}", tmp / "workflow/configure.py")
             try:
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)
@@ -541,23 +541,23 @@ def written_date(manifest: dict, rel: str) -> str:
 
 
 def file_origin(manifest: dict, rel: str) -> dict:
-    """Which run last wrote `rel`: its ai-tools commit and layers (newest sync, then addition, then `new`), and the
+    """Which run last wrote `rel`: its ai-workflow commit and layers (newest sync, then addition, then `new`), and the
     date its {{DATE}} was rendered with."""
     date = written_date(manifest, rel)
     for s in reversed(manifest.get("syncs", [])):
         if rel in s.get("files", []):
-            return {"commit": s["ai_tools_commit"], "date": date, "layers": manifest.get("layers", []),
+            return {"commit": s["workflow_commit"], "date": date, "layers": manifest.get("layers", []),
                     "how": "sync"}
     for a in reversed(manifest.get("additions", [])):
         if rel in a.get("files_written", []):
-            return {"commit": a["ai_tools_commit"], "date": date, "layers": a.get("layers", []), "how": "add"}
+            return {"commit": a["workflow_commit"], "date": date, "layers": a.get("layers", []), "how": "add"}
     removed = [r["layer"] for r in manifest.get("removed_layers", [])]
-    return {"commit": manifest.get("ai_tools_commit", ""), "date": manifest.get("configured") or "",
+    return {"commit": manifest.get("workflow_commit", ""), "date": manifest.get("configured") or "",
             "layers": manifest.get("layers", []), "removed": removed, "how": "new"}
 
 
 def layer_sets(origin: dict, entry_layer: str) -> list[list[str]]:
-    """The layer combinations to try when re-rendering a file as ai-tools first wrote it (checked by hash)."""
+    """The layer combinations to try when re-rendering a file as ai-workflow first wrote it (checked by hash)."""
     ids = list(origin["layers"])
     sets = []
     if origin["how"] == "add":
@@ -573,7 +573,7 @@ def layer_sets(origin: dict, entry_layer: str) -> list[list[str]]:
 
 
 def base_content(manifest: dict, values: dict, target: Path, rel: str, entry: dict):
-    """The exact bytes ai-tools wrote for `rel` (matching the recorded hash), or None."""
+    """The exact bytes ai-workflow wrote for `rel` (matching the recorded hash), or None."""
     want = entry.get("sha256")
     if not want:
         return None
@@ -591,7 +591,7 @@ def base_content(manifest: dict, values: dict, target: Path, rel: str, entry: di
                 return item["content"]
     # Fallback: the version committed in this repo's own history.
     log = git(target, "log", "--reverse", "--format=%H", "--", rel, check=False).split()
-    for c in log[:60]:  # oldest first: ai-tools' version is usually the first commit of the file
+    for c in log[:60]:  # oldest first: ai-workflow's version is usually the first commit of the file
         r = subprocess.run(["git", "-C", str(target), "show", f"{c}:{rel}"], capture_output=True)
         if r.returncode == 0 and sha(r.stdout) == want:
             return r.stdout
@@ -612,7 +612,7 @@ def merge3(ours: bytes, base: bytes, theirs: bytes):
             p = Path(d) / name
             p.write_bytes(data)
             paths.append(str(p))
-        r = subprocess.run(["git", "merge-file", "-p", "-L", "this repo", "-L", "as ai-tools wrote it",
+        r = subprocess.run(["git", "merge-file", "-p", "-L", "this repo", "-L", "as ai-workflow wrote it",
                             "-L", "new template", *paths], capture_output=True)
     if r.returncode < 0:
         return None, False
@@ -703,7 +703,7 @@ def cmd_sync(a: argparse.Namespace) -> int:
                     continue  # the change is inside the managed block, which sync_block handles
                 found["seeded"].append(rel)
                 if a.diff:
-                    diffs.append(text_diff(base, new, f"{rel} (as ai-tools wrote it)", f"{rel} (new template)")
+                    diffs.append(text_diff(base, new, f"{rel} (as ai-workflow wrote it)", f"{rel} (new template)")
                                  if base is not None else
                                  text_diff(here, new, f"{rel} (this repo)", f"{rel} (new template)"))
             continue
@@ -712,7 +712,7 @@ def cmd_sync(a: argparse.Namespace) -> int:
             if recorded_sha != sha(new):
                 recorded.append(rel)
             continue
-        if not recorded_sha:  # existed before ai-tools: never ours to change
+        if not recorded_sha:  # existed before ai-workflow: never ours to change
             if entry["role"] == "managed":
                 found["foreign"].append(rel)
             continue
@@ -740,11 +740,11 @@ def cmd_sync(a: argparse.Namespace) -> int:
         else:
             found["conflict"].append(rel)
             if a.diff:
-                diffs.append(text_diff(base, new, f"{rel} (as ai-tools wrote it)", f"{rel} (new template)"))
+                diffs.append(text_diff(base, new, f"{rel} (as ai-workflow wrote it)", f"{rel} (new template)"))
     for rel in entries:
         if rel in plan:
             continue
-        if is_junk(rel):  # a cache file an older ai-tools shipped by mistake: drop it from the record
+        if is_junk(rel):  # a cache file an older ai-workflow shipped by mistake: drop it from the record
             found["junk"].append(rel)
         elif (target / rel).exists():
             found["gone"].append(rel)
@@ -772,25 +772,25 @@ def cmd_sync(a: argparse.Namespace) -> int:
         if block_recorded:
             manifest["claude_block"] = block_record
         manifest.setdefault("syncs", []).append({
-            "version": VERSION, "ai_tools_commit": ai_tools_commit(), "date": today, "files": sync_files,
+            "version": VERSION, "workflow_commit": workflow_commit(), "date": today, "files": sync_files,
             "updated": found["updated"], "merged": found["merged"], "added": found["added"],
             "claude_block": block_note, **({"dropped": found["junk"]} if found["junk"] else {})})
         mpath.write_text(json.dumps(manifest, indent=2, sort_keys=False) + "\n", encoding="utf-8")
 
-    print(f"{pre}sync {target} to workflow {VERSION} (ai-tools {ai_tools_commit()})")
+    print(f"{pre}sync {target} to workflow {VERSION} (ai-workflow {workflow_commit()})")
     labels = [
         ("updated", "~", "updated: unedited here, the template changed"),
         ("merged", "~", "merged: your edits kept and the template's changes added (review these)"),
         ("added", "+", "added: new in the template"),
         ("conflict", "!", "conflict: edited here and in the template; left alone, merge by hand (--diff)"),
-        ("nobase", "!", "edited here and in the template, and the version ai-tools wrote can't be found: "
+        ("nobase", "!", "edited here and in the template, and the version ai-workflow wrote can't be found: "
                         "left alone, compare by hand (--diff)"),
         ("seeded", "?", "seeded (yours): the template changed since this was written; merge by hand if you want "
                         "(--diff)"),
         ("removed", "-", "removed here: left removed"),
         ("gone", "-", "no longer in the template: left in place; delete it if nothing uses it"),
-        ("foreign", "=", "exists but not written by ai-tools, and differs from the template: left alone"),
-        ("junk", "-", f"a cache file an older ai-tools shipped by mistake: dropped from {MANIFEST}; the file "
+        ("foreign", "=", "exists but not written by ai-workflow, and differs from the template: left alone"),
+        ("junk", "-", f"a cache file an older ai-workflow shipped by mistake: dropped from {MANIFEST}; the file "
                       "itself is left (delete it if it's there; it's not part of the workflow)"),
     ]
     for key, mark, text in labels:
@@ -817,7 +817,7 @@ def cmd_sync(a: argparse.Namespace) -> int:
 
 
 def core_block(mod, values: dict) -> str | None:
-    """The managed block of core CLAUDE.md, rendered by a configure module (this one, or an old ai-tools one)."""
+    """The managed block of core CLAUDE.md, rendered by a configure module (this one, or an old ai-workflow one)."""
     try:
         text = mod.build_plan([mod.load_layer("core", "core")], values)["CLAUDE.md"]["content"].decode("utf-8")
     except Exception:
@@ -827,8 +827,8 @@ def core_block(mod, values: dict) -> str | None:
 
 
 def sync_block(manifest: dict, values: dict, target: Path, show: bool, diffs: list, written=()):
-    """CLAUDE.md's ai-tools managed block. Returns (what happened, new CLAUDE.md bytes or None, record or None).
-    The record ({sha256, commit}: the block as this repo has it now, and the ai-tools commit it came from) is the
+    """CLAUDE.md's ai-workflow managed block. Returns (what happened, new CLAUDE.md bytes or None, record or None).
+    The record ({sha256, commit}: the block as this repo has it now, and the ai-workflow commit it came from) is the
     base the next sync merges from; it is returned whenever the block matches the template, written or not."""
     path = target / "CLAUDE.md"
     if not path.is_file():
@@ -836,12 +836,12 @@ def sync_block(manifest: dict, values: dict, target: Path, show: bool, diffs: li
     now = path.read_text(encoding="utf-8")
     here = MANAGED_BLOCK.search(now)
     if not here:
-        return "none (no ai-tools:managed markers; `add --claude-rules` prints the rules to paste by hand)", None, None
+        return "none (no ai-workflow:managed markers; `add --claude-rules` prints the rules to paste by hand)", None, None
     # The block as this repo would have it: links to files it doesn't have are plain text (as `add --claude-rules`
     # prints them), so a block pasted from there matches.
     new, _ = plain_missing_links(core_block(sys.modules[__name__], values), target, written)
     current = here.group(0)
-    record = {"sha256": sha(new.encode()), "commit": ai_tools_commit()}
+    record = {"sha256": sha(new.encode()), "commit": workflow_commit()}
     if current == new:
         return "up to date", None, record
     rec = manifest.get("claude_block")
@@ -855,7 +855,7 @@ def sync_block(manifest: dict, values: dict, target: Path, show: bool, diffs: li
                 base_block = candidate
                 break
         entry = manifest.get("files", {}).get("CLAUDE.md")
-        if base_block is None and not rec and entry:  # never synced: the block in the CLAUDE.md ai-tools wrote
+        if base_block is None and not rec and entry:  # never synced: the block in the CLAUDE.md ai-workflow wrote
             base = base_content(manifest, values, target, "CLAUDE.md", entry)
             m = MANAGED_BLOCK.search(base.decode("utf-8")) if base else None
             base_block = m.group(0) if m else None
@@ -863,7 +863,7 @@ def sync_block(manifest: dict, values: dict, target: Path, show: bool, diffs: li
             if show:
                 diffs.append(text_diff(current.encode(), new.encode(), "CLAUDE.md block (this repo)",
                                        "CLAUDE.md block (new template)"))
-            return ("differs, and the block ai-tools wrote can't be found: left alone, compare by hand (--diff); "
+            return ("differs, and the block ai-workflow wrote can't be found: left alone, compare by hand (--diff); "
                     "if it should simply match, paste the block `add --claude-rules` prints"), None, None
         if current == base_block:
             result, note = new, "updated"
@@ -872,7 +872,7 @@ def sync_block(manifest: dict, values: dict, target: Path, show: bool, diffs: li
             if not clean:
                 if show:
                     diffs.append(text_diff(base_block.encode(), new.encode(),
-                                           "CLAUDE.md block (as ai-tools wrote it)", "CLAUDE.md block (new template)"))
+                                           "CLAUDE.md block (as ai-workflow wrote it)", "CLAUDE.md block (new template)"))
                 return "conflict: edited inside the markers and in the template; left alone (--diff)", None, None
             result, note = merged.decode("utf-8"), "merged: your edits inside the markers kept (review it)"
     if show:
@@ -910,7 +910,7 @@ def main(argv: list[str] | None = None) -> int:
     ad.add_argument("--core", help="comma-separated core files to write where missing, e.g. "
                                    "docs/7_operate/people.md,scripts/check-links.py")
     ad.add_argument("--claude-rules", action="store_true",
-                    help="print the core CLAUDE.md rules (the ai-tools managed block) to paste")
+                    help="print the core CLAUDE.md rules (the ai-workflow managed block) to paste")
     ad.add_argument("--overlay", help="an overlay whose text for these packs to include (its requirements aren't added)")
     ad.add_argument("--name", help="project display name (needed only without .ai-workflow.json)")
     ad.add_argument("--owner", default="the project owner", help="who signs off (used only without .ai-workflow.json)")
@@ -919,7 +919,7 @@ def main(argv: list[str] | None = None) -> int:
     ad.add_argument("--dry-run", action="store_true")
     ad.add_argument("--allow-dirty", action="store_true", help="run on a target with uncommitted changes")
     ad.set_defaults(func=cmd_add)
-    sy = sub.add_parser("sync", help="bring a configured repo's ai-tools files up to this version")
+    sy = sub.add_parser("sync", help="bring a configured repo's ai-workflow files up to this version")
     sy.add_argument("target")
     sy.add_argument("--diff", action="store_true",
                     help="show what sync writes, and the template's changes for files it leaves for you")

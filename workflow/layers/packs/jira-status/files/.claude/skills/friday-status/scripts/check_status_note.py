@@ -21,7 +21,7 @@ repo laid out differently.
 Exit 0 = the shape is right, 1 = problems (listed by line), 2 = bad usage or nothing to check
 against. It checks the shape only, not whether the note is plain or true: also run
 scripts/plain_language_scan.py --text NOTE.
-Installed by ai-tools (jira-status pack). Python 3 standard library only.
+Installed by ai-workflow (jira-status pack). Python 3 standard library only.
 """
 from __future__ import annotations
 

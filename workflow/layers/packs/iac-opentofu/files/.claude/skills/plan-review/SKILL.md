@@ -11,7 +11,7 @@ or 1, and lists the patterns that look alarming but usually aren't, and the real
 Script: `.claude/skills/plan-review/scripts/plan_shape.py <plan.json> --mode moves|tags|report [--allow-resource REGEX]`.
 It labels every changed attribute `TAG`, `WRITE-ONLY`, `RECOMPUTED` or `OTHER`. Tests: `test_plan_shape.py` (CI runs it).
 
-**Last verified:** {{DATE}}, installed from ai-tools: the offline tests pass, on two real OpenTofu 1.12.6 plans (a
+**Last verified:** {{DATE}}, installed from ai-workflow: the offline tests pass, on two real OpenTofu 1.12.6 plans (a
 moves-only refactor and an in-place change) and two hand-made ones. **Not yet run against this project's own plans**:
 re-verify on the first real plan and update this line.
 

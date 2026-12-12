@@ -9,7 +9,7 @@
 # For each profile it prints the account ID it reached, or the error. When the accounts table has an ID for that
 # profile, the two must match. Exit 0 = every profile worked (and matched); 1 = at least one didn't; 2 = bad usage.
 # Region: AWS_REGION, else us-east-1 (STS answers in any region). The inherited environment is kept on purpose:
-# granted's credential process needs HOME and PATH. Bash 3.2 compatible. Installed by the ai-tools aws pack.
+# granted's credential process needs HOME and PATH. Bash 3.2 compatible. Installed by the ai-workflow aws pack.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

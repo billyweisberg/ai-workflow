@@ -1,7 +1,7 @@
 # Tester handoff: <campaign id> <short title>
 
 > Copy into `docs/_handoffs/<id>-<slug>.md`, fill in, and give it to a Tester (a background agent in its own
-> worktree). Installed by the ai-tools `tester` pack, from ai-workflow's tester prompt. Delete this blockquote.
+> worktree). Installed by the ai-workflow `tester` pack, from ai-workflow's tester prompt. Delete this blockquote.
 
 For **synthetic testing / test automation** — integration tests and simulation tests that exercise the system
 without a human in the loop. The Architect assigns a campaign; the Tester runs it in its own session.

@@ -8,7 +8,7 @@
 #
 # Environment: WORKFLOW (Plan or Apply), ROLE_VAR (the variable's name, for the message), ROLE_ARN, AWS_REGION,
 # STACK_DIR. Writes `ready=true|false` to $GITHUB_OUTPUT and a note to $GITHUB_STEP_SUMMARY (both default to
-# /dev/null outside Actions). Always exits 0 unless misused (2). Bash 3.2 compatible. Installed by the ai-tools
+# /dev/null outside Actions). Always exits 0 unless misused (2). Bash 3.2 compatible. Installed by the ai-workflow
 # iac-opentofu pack.
 set -uo pipefail
 

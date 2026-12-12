@@ -1,7 +1,20 @@
 # Changelog
 
 Newest first. Every change to a template, pack, overlay or script gets a line here, so a configured repo's
-`.ai-workflow.json` (`version`, `ai_tools_commit`) can be compared against what changed since.
+`.ai-workflow.json` (`version`, `workflow_commit`) can be compared against what changed since.
+
+## workflow 0.12.0 (2026-12-12)
+
+**The tool is now called ai-workflow, like this repo** (DEFAULTS D55). It used to call itself ai-tools, kept only to
+make copying changes in from the earlier copy easy, and that won't happen again. Renamed:
+
+- the `CLAUDE.md` markers: `<!-- ai-workflow:managed:begin -->` and `<!-- ai-workflow:managed:end -->`
+- in `.ai-workflow.json`: `"tool": "ai-workflow"`, and `ai_tools_commit` is now `workflow_commit`
+- the ruff setting for the tests: `AI_WORKFLOW_RUFF`
+- "installed by ai-tools" in every installed file, the commit message `new_repo.py` writes, and the docs
+
+No repo had been set up with the old name, so nothing outside this repo changes. `sync` doesn't support a repo set up
+before 0.12.0. The "old commit loads" test now checks an old commit's output against that commit's own marker pattern.
 
 ## workflow 0.11.1 (2026-12-12)
 

@@ -1,6 +1,6 @@
 ---
 name: new-repo
-description: Create and configure a new repo with the ai-tools workflow, end to end - ask for name, layers and GitHub owner; dry run; create the local repo with new_repo.py (git init, configure, gates, commit on setup/workflow); check it; and, only with the owner's go-ahead, create the GitHub repo, push, open the setup PR and set the repo's protections; then hand off to the new repo's first Architect session. Use when asked to create, set up, start, bootstrap or configure a new repo or project.
+description: Create and configure a new repo with ai-workflow, end to end - ask for name, layers and GitHub owner; dry run; create the local repo with new_repo.py (git init, configure, gates, commit on setup/workflow); check it; and, only with the owner's go-ahead, create the GitHub repo, push, open the setup PR and set the repo's protections; then hand off to the new repo's first Architect session. Use when asked to create, set up, start, bootstrap or configure a new repo or project.
 ---
 
 # New repo

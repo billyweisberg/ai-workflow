@@ -1,5 +1,5 @@
 # Plan on every PR that touches the infrastructure code. Read-only: the plan role's only write is the state lock.
-# Installed by the ai-tools iac-opentofu pack. Set these repository variables (Settings → Secrets and variables →
+# Installed by the ai-workflow iac-opentofu pack. Set these repository variables (Settings → Secrets and variables →
 # Actions → Variables): TOFU_PLAN_ROLE_ARN, AWS_REGION, and optionally TOFU_STACK_DIR (default stacks/main) and
 # TOFU_VERSION. Setup and the trust policy: docs/4_build/02-ci-plan-and-apply.md.
 # Until those variables and the stack directory exist, the plan job is skipped (not failed) and the run summary

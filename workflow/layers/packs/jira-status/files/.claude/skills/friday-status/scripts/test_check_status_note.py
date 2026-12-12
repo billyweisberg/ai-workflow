@@ -11,7 +11,7 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "check_status_note.py"
 
-# The layout ai-tools installs: a Settings table and the map.
+# The layout ai-workflow installs: a Settings table and the map.
 MAP = """# Jira
 | setting | value |
 |---|---|
@@ -142,7 +142,7 @@ class TestCheckStatusNote(unittest.TestCase):
                            "XYZ-5 is not on the Jira map", map_text=MAP)
 
     def test_unfilled_tree_row_keeps_one_link(self):
-        todo = "[" + "FILL"  # split so ai-tools doesn't count it as a marker left to fill
+        todo = "[" + "FILL"  # split so ai-workflow doesn't count it as a marker left to fill
         row = f"| Tree (another link in the note) | {todo}: key] |\n"
         pending = MAP.replace("| Status day | Friday |\n", "| Status day | Friday |\n" + row)
         r = self.run_check(GOOD, map_text=pending)
@@ -174,7 +174,7 @@ class TestCheckStatusNote(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_unfilled_map_is_a_usage_error(self):
-        todo = "[" + "FILL"  # split so ai-tools doesn't count it as a marker left to fill
+        todo = "[" + "FILL"  # split so ai-workflow doesn't count it as a marker left to fill
         unfilled = (f"| Epic (the note's one link) | {todo}: key] |\n"
                     f"| key | story |\n|---|---|\n| {todo}] | {todo}] |\n")
         r = self.run_check(GOOD, map_text=unfilled)

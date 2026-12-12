@@ -1,6 +1,6 @@
 # Offline repo checks. No cloud credentials, no state, no OIDC: read-only on the repo.
 # Runs on every pull request (no path filter), so a docs-only change is still checked.
-# Installed by ai-tools; add project-specific jobs below the generic ones.
+# Installed by ai-workflow; add project-specific jobs below the generic ones.
 name: Checks
 
 on:

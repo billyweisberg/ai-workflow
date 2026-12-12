@@ -22,7 +22,7 @@ changed attribute paths, each labelled:
 Exit 0 = the plan matches the mode; 1 = violations (listed); 2 = the file can't be read as plan
 JSON.
 
-The script proves shape; you still judge intent. Installed by the ai-tools `iac-opentofu` pack
+The script proves shape; you still judge intent. Installed by the ai-workflow `iac-opentofu` pack
 (the generic half of an earlier project's plan-review skill). Python 3 standard library only.
 """
 import argparse
