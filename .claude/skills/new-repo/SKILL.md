@@ -8,9 +8,12 @@ description: Create and configure a new repo with ai-workflow, end to end - ask 
 The full procedure, with every command, is [`workflow/NEW_REPO.md`](../../../workflow/NEW_REPO.md). Follow it in order;
 this page is the checklist and the rules.
 
-**Last verified:** 2026-12-12, on macOS with workflow 0.12.1: steps 1–4 with every layer, in a scratch folder (59
-files, 5 gates passed, committed on `setup/workflow`), on top of `TestNewRepo`. **Steps 5–6 (GitHub) haven't been run by this skill yet.** Update this
-line after the first GitHub run.
+**Last verified:** 2026-12-12, on macOS with workflow 0.13.0: every step, on a real private repo under a personal
+GitHub account, with `linear`, `aws` and `iac-opentofu` (58 files, 5 gates passed). Step 5 created the repo, pushed
+both branches and opened the setup PR; its checks passed and the OpenTofu plan was skipped, as expected. After the
+owner merged it, step 6 protected `main` with the three `Checks` jobs required. **Not done there:** the `apply`
+environment, because GitHub Free allows environments only on public repos (GitHub's docs, 2026-12-12); a private
+repo needs GitHub Pro or an organisation on GitHub Team. Also on top of `TestNewRepo`.
 
 ## Rules
 
