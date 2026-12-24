@@ -48,7 +48,9 @@ DELIVERABLE:
   1. The test/simulation code (committed, in <test dirs>).
   2. A FINDINGS REPORT (PR body + a note in docs/TRACKER.md decision log): scenarios run, pass/fail, the ACTUAL
      behavior observed (numbers, not "it works"), coverage gaps, and any PRODUCT BUGS surfaced (with a concrete
-     repro) for the Architect to assign.
+     repro) for the Architect to assign. Write the PR body from .github/pull_request_template.md and use its
+     headings: "Could not check" (coverage gaps, what you couldn't run), "Marginal" (results that passed only just,
+     or flaky ones) and "Known limit" matter most for a Tester. Leave "- None" under a heading with nothing.
 
 GATE (RUN them, don't trust summaries):
   - The suite runs: <test cmd> — green, OR the failing tests ARE the finding (say which and why).

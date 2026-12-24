@@ -3,6 +3,31 @@
 Newest first. Every change to a template, pack, overlay or script gets a line here, so a configured repo's
 `.ai-workflow.json` (`version`, `workflow_commit`) can be compared against what changed since.
 
+## workflow 0.14.0 (2026-12-24)
+
+**What one lead session leaves for the next is now a set of checks, not a judgement.** A lead session holds things no
+file does: review notes marked "minor", design questions in pull requests, decisions said in chat. One project called
+its notes ready while all of that lived only in the session. Two fresh reads then found 38 gaps.
+
+- **New `architect-handoff` skill, in every repo** (the owner's decision, DEFAULTS D63). It has seven steps. Each has
+  a "Done when" that someone checks by running or reading. A fresh reviewer reads the notes until the verdict is
+  "ready".
+- **Its script** reads GitHub and writes nothing. It lists the pull requests since the last time and collects the
+  findings in them. It fails while any finding isn't in a list. It also lists open pull requests and unfinished runs,
+  including those waiting for approval.
+- **Three lists in every new repo** (the owner's decision, D64), in `docs/8_issues/`: the design queue, follow-ups and
+  not-ours. A settings page in `docs/7_operate/` says where they are and which repos to check.
+- **Three new rules in `CLAUDE.md`:** write review findings down when they arrive. Update the state at every merge.
+  End a lead session only through the skill. The template it fills in has four new sections.
+- **A pull request template** with the headings the script reads. The templates for new work now tell people to use
+  it. The review checklist says to post the review on the pull request before the merge.
+
+**`configure.py sync` fix:** when a repo took a pack with `add` after its setup, `sync` could leave the `CLAUDE.md`
+rules at the old version. It now finds the text the setup wrote and updates it (D70). This only affected a repo whose
+`CLAUDE.md` was edited before its first commit.
+
+Configured repos get all of this with `sync`. It never replaces a list or a pull request template a repo already has.
+
 ## workflow 0.13.0 (2026-12-12)
 
 **The Friday status routine now works with Jira, Linear or Plane** (DEFAULTS D57). The Jira-only `jira-status` pack

@@ -47,7 +47,11 @@ whether to ship it or ask first.>
 
 ## DISCIPLINE
 
-- Commit as you go; tick nothing in `TRACKER.md` (the Architect does that on merge). Put your decisions in the PR body.
+- Commit as you go; tick nothing in `TRACKER.md` (the Architect does that on merge).
+- **Write the PR body from `.github/pull_request_template.md`** (`gh pr create --body-file` skips GitHub's own
+  filling-in): fill every heading, and leave `- None` where nothing applies, so a blank heading means checked, not
+  forgotten. Put your decisions under "What changes and why" or "Design questions". The Architect's handoff check
+  reads those headings; a finding under any other heading is never seen.
 - **Ask, don't silently simplify.** If the spec seems over-built, flag it; don't quietly drop it.
 - Flag any design decision for sign-off rather than choosing.
 - Report faithfully: if the gate fails, say so with the output; if something is marginal, weak or unverified, say that

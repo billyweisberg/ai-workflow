@@ -132,6 +132,9 @@ permission that looks unused, check whether a button needs it.
 
 Full list: [`REVIEW_CHECKLIST.md`](REVIEW_CHECKLIST.md). In short: scope fence clean; the gate run by you, with the definitive
 counts; the diff read for this project's watch-items; independent cross-checks where there is no external ground truth.
+The review is posted on the PR before the merge, ending with a verdict and the headings **Unfixed notes** and
+**Design questions**; PR bodies use the headings in `.github/pull_request_template.md`. The `architect-handoff` skill
+reads exactly those headings (its settings page lists them).
 
 ## Keeping state small
 
@@ -139,8 +142,12 @@ counts; the diff read for this project's watch-items; independent cross-checks w
   lines.** When it grows past that, move the older paragraphs verbatim into
   [`PROJECT_STATE-history.md`](PROJECT_STATE-history.md) and leave one line saying so.
 - `TRACKER.md` holds the detail; `PROJECT_STATE.md` points at it.
-- Handing off to a fresh Architect: write an `architect-session-handoff`, point CURRENT STATUS at it, start the new session
-  on `PROJECT_STATE.md`. Anything that exists only in chat gets committed first.
+- Handing off to a fresh Architect: run the `architect-handoff` skill
+  ([`.claude/skills/architect-handoff/SKILL.md`](../.claude/skills/architect-handoff/SKILL.md)). It checks that every
+  finding, design question and decision from the session is in a file, writes the `architect-session-handoff`, has a
+  fresh reviewer read it cold until it's ready, and gives the kickoff prompt. Anything that exists only in chat gets
+  committed first. Keep it light by writing review findings down when they arrive and updating the state at every
+  merge (`CLAUDE.md`, How work moves).
 
 ## Finish line and steady state
 
