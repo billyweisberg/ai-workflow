@@ -19,7 +19,8 @@ Organised by stage. Numbered folders are the **artifacts**; underscore folders a
 | [`7_operate/`](7_operate/) | Day-2 runbooks for the people who operate it, status routines, `notices/` | Operating it |
 | [`7_operate/people.md`](7_operate/people.md) | Who owns what, who reviews where, who gets told about what | Before a review request, a note or a change on someone's system |
 | [`7_operate/standing-approvals.md`](7_operate/standing-approvals.md) | The only exceptions to "go-ahead naming the account, every time" | Before any live change |
-| [`8_issues/`](8_issues/) | The [findings register](8_issues/01-findings-register.md): known issues and debt | Anytime |
+| [`7_operate/architect-handoff.md`](7_operate/architect-handoff.md) | Where the lists, unit status and decision log are, for the `architect-handoff` skill | Handing off; changing where a list lives |
+| [`8_issues/`](8_issues/) | The [findings register](8_issues/01-findings-register.md) (known issues and debt), the [design queue](8_issues/design-queue.md), [follow-ups](8_issues/follow-ups.md) (review notes not fixed in their PR) and [not ours](8_issues/not-ours.md) (risks in other teams' systems) | At every review and merge; handing off |
 | [`_handoffs/`](_handoffs/) | One file per unit of work, kept after merge | Starting or reviewing a unit |
 | [`_templates/`](_templates/) | Handoff, ADR, proposal, notice, change-plan, done-plan, steady-state templates and the Architect kickoff prompt | Writing any of them; starting an Architect session |
 | [`../.claude/skills/`](../.claude/skills/) | Tested procedures with scripts | Running a procedure |

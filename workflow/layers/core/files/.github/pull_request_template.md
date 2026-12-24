@@ -1,6 +1,6 @@
 ## What changes and why
 
-(A plain summary first: what this changes, why, and what a reader will notice. Name the unit and link its handoff file.)
+(A plain summary first: what this changes, why, and what a reader will notice. Link the file that set out this work.)
 
 ## Evidence
 
@@ -44,6 +44,6 @@
 
 ## Unfixed notes
 
-(For reviewers, in the review comment: notes accepted without a fix, such as minor, nit, before prod. The Architect logs each in the follow-ups list.)
+(For reviewers, in the review comment: notes accepted without a fix, such as minor, nit, before prod. Each one goes in the follow-ups list.)
 
 - None

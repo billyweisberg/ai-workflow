@@ -4,6 +4,7 @@
 Run: python3 .claude/skills/architect-handoff/scripts/test_handoff_gather.py
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -76,7 +77,7 @@ class TestHandoffGather(unittest.TestCase):
     def test_since_lists_only_prs_after_the_last_handoff(self):
         r = self.run_it("since")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("since 2026-03-01: 3", r.stdout)
+        self.assertIn("since 2026-03-01, or still open: 3", r.stdout)
         self.assertIn("#21 (merged 2026-03-03): Retry the sender", r.stdout)
         self.assertIn("kit #4 (open, opened 2026-03-04)", r.stdout)
         self.assertNotIn("#7", r.stdout)
@@ -118,6 +119,55 @@ class TestHandoffGather(unittest.TestCase):
         r = self.run_it("diff")
         self.assertEqual(r.returncode, 1)
         self.assertIn("3 of 3", r.stdout, "plain #4 is this repo's PR 4, not kit's")
+
+    def test_diff_sees_findings_in_every_common_shape(self):
+        # Each of these was once skipped, so diff said OK with four findings unlogged.
+        pr = {"repo": "o/app", "number": 30, "title": "Shapes", "state": "MERGED",
+              "createdAt": "2026-03-06T10:00:00Z", "mergedAt": "2026-03-06T11:00:00Z",
+              "body": "## Design questions\n\n**Retry count.** The spec says three, built two.\n\n"
+                      "## Not done\nLeft out:\n- the load test\n\n"
+                      "## Known limit\n- None of the alarms fire on a stall\n",
+              "reviews": [{"body": "Approve.\n\n**Unfixed notes**\n- nit: constant in config\n"}]}
+        (self.root / "prs.json").write_text(json.dumps([pr]), encoding="utf-8")
+        r = self.run_it("diff")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("4 of 4 item(s)", r.stdout)
+        self.assertIn("#30 (review): nit: constant in config", r.stdout)
+
+    def test_an_older_pr_still_open_is_checked(self):
+        prs = [dict(PRS[3], state="OPEN", mergedAt=None)]
+        (self.root / "prs.json").write_text(json.dumps(prs), encoding="utf-8")
+        r = self.run_it("diff")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("#7 (body): Something from before", r.stdout)
+
+    def with_gh(self, code, *args):
+        """Run the script with a stand-in `gh` first on PATH."""
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        gh = bin_dir / "gh"
+        gh.write_text(f"#!{sys.executable}\nimport json, sys\na = sys.argv[1:]\n{code}",
+                      encoding="utf-8")
+        gh.chmod(0o755)
+        env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+        return subprocess.run([sys.executable, str(SCRIPT), *args, "--root", str(self.root)],
+                              capture_output=True, text=True, env=env)
+
+    def test_inflight_lists_runs_waiting_for_approval(self):
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        r = self.with_gh(
+            "kit = 'o/kit' in a\n"
+            "waiting = a[0] == 'run' and a[a.index('--status') + 1] == 'waiting' and not kit\n"
+            "run = {'name': 'Apply', 'headBranch': 'main', 'url': 'https://x/1'}\n"
+            "print(json.dumps([run] if waiting else []))\n", "inflight")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("- o/app: Apply on `main`, waiting (https://x/1)", r.stdout)
+
+    def test_too_many_prs_to_list_is_an_error_not_an_ok(self):
+        r = self.with_gh("print(json.dumps([{'number': n} for n in range(300)]))\n",
+                         "diff", "--last-handoff", "last.md")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("300 or more PRs", r.stderr)
 
     def test_usage_errors_exit_2(self):
         r = subprocess.run([sys.executable, str(SCRIPT), "diff", "--root", str(self.root),

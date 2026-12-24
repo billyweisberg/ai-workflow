@@ -69,6 +69,18 @@ A Tester produces the *checks*, so "the tests pass" proves nothing on its own. V
 
 ---
 
+## Post the review (before the merge)
+The review reaches the Architect as a message and is saved nowhere else, so it goes on the PR as a comment, in this
+shape, before anything merges:
+- [ ] **Verdict** first: approve, approve with notes, or changes needed.
+- [ ] **Unfixed notes** as a heading: every note accepted without a fix (minor, nit, accepted, before prod), one
+      bullet each, or `- None`.
+- [ ] **Design questions** as a heading: every design matter, one bullet each, or `- None`.
+- [ ] The Architect logs each unfixed note in the follow-ups list and each design question in the design queue, with
+      the PR number (`CLAUDE.md`, How work moves). Those headings are what the handoff check reads.
+
+---
+
 ## If it's not clean
 Report the findings plainly — what failed, with the output. Don't merge and don't paper over it. A rejected PR
 with a precise finding is a better outcome than a merged one with a hidden defect.

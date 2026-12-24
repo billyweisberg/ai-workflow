@@ -1,6 +1,6 @@
 # What the workflow template sets up
 
-**Version:** workflow 0.13.0 (items 39–48 added in 0.2.0, 49–56 in 0.3.0, 57 in 0.4.0, 58–59 in 0.5.0; § How a repo gets it in 0.6.0; 60–63 and `configure.py add` in 0.7.0; `add --core` and `--claude-rules` in 0.8.0; `sync` in 0.10.0; the `status` pack and 65–67 in 0.13.0)
+**Version:** workflow 0.14.0 (items 39–48 added in 0.2.0, 49–56 in 0.3.0, 57 in 0.4.0, 58–59 in 0.5.0; § How a repo gets it in 0.6.0; 60–63 and `configure.py add` in 0.7.0; `add --core` and `--claude-rules` in 0.8.0; `sync` in 0.10.0; the `status` pack and 65–67 in 0.13.0; 68–72 in 0.14.0)
 
 Every element `configure.py new` puts in a target repo, plus the ones it deliberately doesn't. Paths are in the
 **target** repo.
@@ -17,9 +17,9 @@ Every element `configure.py new` puts in a target repo, plus the ones it deliber
 | 2 | **Working agreements** | Verify by reading or running; report faithfully; mark provenance; ask, don't simplify below spec; cite evidence; scale ceremony to the change; no live change without a go-ahead naming the account or system (except standing approvals, item 40); **the owner sends every note** (item 41); process rules live in the repo, not memory. | in `CLAUDE.md` managed block | core · managed |
 | 3 | **Plain-language rule** | How to write anything read outside the repo: lead with the answer (one ask, by when); 7th–8th grade words, no jargon, verbs not noun forms, concrete; sentences under 20 words, paragraphs under 4, active voice, no filler or machine-sounding words; no bare internal codes, links with real descriptions; PR bodies, 1–3 line comments, "I" in notes, no security details; check before posting. Rewritten in 0.9.0 from the owner's writing style (D42). Formerly "rule 22". | in `CLAUDE.md` managed block | core · managed |
 | 4 | **Shell rule** | zsh doesn't word-split; loops go in bash script files; `pipefail` with `tee`; prefer tested Python for gates. | in `CLAUDE.md` managed block | core · managed |
-| 5 | **How work moves / skills summary** | The short form of the operating model, plus "never commit a secret". | in `CLAUDE.md` managed block | core · managed |
+| 5 | **How work moves / skills summary** | The short form of the operating model, plus "never commit a secret". In 0.14.0: review findings are written down when they arrive; the state is updated at every merge, not at handoff; an Architect hands off only through the `architect-handoff` skill (item 68). | in `CLAUDE.md` managed block | core · managed |
 | 6 | **Operating model** | Roles (Architect, Builder, Researcher, optional Tester); who decides; model tiering by tier with one dated line; sessions and background agents (**rule 0: own worktree**); the per-unit rhythm; the handoff types; git and **merge authority**; review; **keeping the status block to ~40 lines**; principles, including generic lessons that cost real projects the most to learn. | `docs/OPERATING_MODEL.md` | core · managed |
-| 7 | **Review checklist** | The Architect's per-PR list: orient, scope fence, run the gate, read the code, oracle-light check, honesty, writing for other people, land it; plus the Tester-PR list. | `docs/REVIEW_CHECKLIST.md` | core · managed |
+| 7 | **Review checklist** | The Architect's per-PR list: orient, scope fence, run the gate, read the code, oracle-light check, honesty, writing for other people, land it; plus the Tester-PR list. Ends with **Post the review** (item 72). | `docs/REVIEW_CHECKLIST.md` | core · managed |
 
 ## 2. State and planning
 
@@ -31,6 +31,7 @@ Every element `configure.py new` puts in a target repo, plus the ones it deliber
 | 11 | **Vision and requirements** | Vision, why now, FR/NFR tables that **cite evidence**, out of scope, open questions (OQ). | `docs/1_vision/01-vision-and-requirements.md` | core · seeded |
 | 12 | **Ideas backlog** | Recorded-but-not-decided ideas, outside the finish line. | `docs/3_plan/01-ideas-backlog.md` | core · seeded |
 | 13 | **Findings register** | `F1`, `F2` … with evidence, severity, status. Says other teams' security exposures go to the owner directly, not here. | `docs/8_issues/01-findings-register.md` | core · seeded |
+| 70 | **Design queue, follow-ups, not ours** | Three running lists: design questions waiting for a decision (marked text or decision, and whether they block), review notes not fixed in their PR, and risks in things other teams own. Each line cites its PR (0.14.0). | `docs/8_issues/design-queue.md`, `follow-ups.md`, `not-ours.md` | core · seeded |
 
 ## 3. Docs layout and conventions
 
@@ -47,11 +48,13 @@ Every element `configure.py new` puts in a target repo, plus the ones it deliber
 |---|---|---|---|---|
 | 18 | **ADRs** | One decision per file: context, options table, decision, consequences, revisit-when. | folder `docs/2_design/adr/`, template `docs/_templates/adr.md` | core · managed |
 | 19 | **Handoffs are kept** | Every filled-in handoff stays in `docs/_handoffs/` after merge. | `docs/_handoffs/` | core |
-| 20 | **Builder handoff** | CONTEXT, READ FIRST (with the authority to port from, word for word), DO THIS ONLY, **EVIDENCE (pasted output)**, GATE (with invariants and an independent cross-check when there is no external ground truth), SCOPE FENCE, DISCIPLINE (report marginal or unverified results too; the plain-language gate for cross-repo work; sub-split permission). | `docs/_templates/builder-handoff.md` | core · managed |
+| 20 | **Builder handoff** | CONTEXT, READ FIRST (with the authority to port from, word for word), DO THIS ONLY, **EVIDENCE (pasted output)**, GATE (with invariants and an independent cross-check when there is no external ground truth), SCOPE FENCE, DISCIPLINE (report marginal or unverified results too; the plain-language gate for cross-repo work; sub-split permission). The PR body is written from the PR template (item 71), every heading filled or `- None` (0.14.0). | `docs/_templates/builder-handoff.md` | core · managed |
 | 21 | **Researcher handoff** | One bounded question, sources (with a note on format: documents may need an extractor), honesty mandate (specified / aspirational / absent; search for another copy before giving up; stop at the answer), deliverable shape. | `docs/_templates/researcher-handoff.md` | core · managed |
-| 22 | **Architect session handoff** | Where things stand (table with evidence), in flight, waiting on people, next moves ranked, decisions made, **anything generic to back-port to ai-workflow**. | `docs/_templates/architect-session-handoff.md` | core · managed |
+| 22 | **Architect session handoff** | Where things stand (table with evidence), in flight, waiting on people, next moves ranked (each with its handoff file, what it needs first and whose word it waits for), due by rule, procedures for live steps, decisions made, what worked and traps, how this handoff was prepared (0.14.0), **anything generic to back-port to ai-workflow**. | `docs/_templates/architect-session-handoff.md` | core · managed |
 | 23 | **Proposal** | Work for another repo or team, written for them in plain language, scanned before it goes out. | `docs/_templates/proposal.md` | core · managed |
-| 24 | **Tester handoff** | A synthetic-testing campaign: grounded expected values, correctness-test vs regression-pin, findings report. | `docs/_templates/tester-handoff.md` | **tester** pack · managed |
+| 24 | **Tester handoff** | A synthetic-testing campaign: grounded expected values, correctness-test vs regression-pin, findings report, under the PR template's headings (0.14.0). | `docs/_templates/tester-handoff.md` | **tester** pack · managed |
+| 71 | **PR template** | What changes and why, Evidence, then the seven headings the handoff script reads (Design questions, Not done, Could not check, Known limit, Marginal, Follow-up, Unfixed notes), each with a one-line hint in brackets and `- None`, so a blank heading means checked. A test keeps the template, the settings page and the script on the same headings (0.14.0). | `.github/pull_request_template.md` | core · seeded |
+| 72 | **Posting the review** | The review goes on the PR before the merge: a verdict, then **Unfixed notes** and **Design questions**. The Architect logs each in its list, with the PR number (0.14.0). | `docs/REVIEW_CHECKLIST.md` § Post the review; one line in `docs/OPERATING_MODEL.md` | core · managed |
 
 ## 5. Scripts and CI
 
@@ -69,7 +72,9 @@ Every element `configure.py new` puts in a target repo, plus the ones it deliber
 
 | # | Element | What it is | Files | Layer · kind |
 |---|---|---|---|---|
-| 30 | **Skills convention** | Layout (`SKILL.md`, `scripts/`, `test_*.py`), **`Last verified:` line**, rules first, Python not shell, refuse on surprise, findable without the skill. No skills are installed. | `.claude/skills/README.md` | core · managed |
+| 30 | **Skills convention** | Layout (`SKILL.md`, `scripts/`, `test_*.py`), **`Last verified:` line**, rules first, Python not shell, refuse on surprise, findable without the skill. Core installs one skill, `architect-handoff` (item 68); packs add their own. | `.claude/skills/README.md` | core · managed |
+| 68 | **architect-handoff skill** | An Architect session's handoff as seven steps, each with a **Done when** checked by running or reading: nothing runs unseen, every finding is in a file, every decision is written down, the state is verified live, the handoff says how to work, a fresh reviewer reads it cold until the verdict is "ready", the kickoff prompt. Start at about two-thirds of the context. **Last verified** starts as "not yet run in this repo" (0.14.0). | `.claude/skills/architect-handoff/SKILL.md` | core · managed |
+| 69 | **Handoff gatherer and its settings** | `handoff_gather.py`: `since` lists the PRs merged or opened since the last handoff or still open; `extract` collects the items under the PR template's headings in bodies, comments and reviews; `diff` exits 1 while any isn't in a list; `inflight` lists unfinished runs (waiting for approval too), open PRs and worktrees. Reads GitHub with `gh`, writes nothing. `--self-test` and 10 offline tests. The settings page says which repos, where the lists, unit status and decision log are, and the headings (0.14.0). | `scripts/handoff_gather.py` and `scripts/test_handoff_gather.py` in the skill (managed), `docs/7_operate/architect-handoff.md` (seeded) | core |
 | 31 | **.gitignore** | Ignores `.claude/settings.local.json`, `.claude/worktrees/`, Python caches, `.DS_Store`. | `.gitignore` | core · seeded |
 | 32 | **Auto-memory** | **Nothing is written to memory.** The template's rule is that process rules live in the repo; Claude Code's own memory conventions apply as-is. General memory notes were folded into the managed rules (item 2) instead of copied (DEFAULTS D4); facts about people and standing approvals have pages in the repo (items 39–40). | — | — |
 
@@ -154,7 +159,8 @@ Not elements in the target, but how it is made. Kept here so the list is complet
   (re-rendered from the recorded ai-workflow commit and checked by hash); the `CLAUDE.md` managed block likewise; new
   files added; seeded files only listed; nothing deleted; no git changes; recorded under `syncs` (DEFAULTS D48–D52).
   In 0.11.1 every command reads a layer's files without tool caches or files ai-workflow's git ignores, and sync drops a
-  cache file an older version recorded (D54).
+  cache file an older version recorded (D54). In 0.14.0 it finds the `CLAUDE.md` rules `new` wrote when a pack was added
+  later with `add` (D70).
 
 ## Left out of the template on purpose
 

@@ -111,6 +111,17 @@ dashes, and a reading grade above 8. It can't judge plainness for you. Add this 
 - Every unit: handoff → branch → PR → gate → review → merge → tick [`docs/TRACKER.md`](docs/TRACKER.md) → update
   [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md).
 - Handoffs are written from [`docs/_templates/`](docs/_templates/) into [`docs/_handoffs/`](docs/_handoffs/) and **kept**.
+- **Review findings are written down when they arrive.** A reviewer's report reaches the Architect as a message and
+  is saved nowhere else. Before merging, the Architect (or the reviewer) posts the review's verdict and findings as a
+  comment on the PR, and the Architect logs every unfixed note (minor, note, nit, accepted, before prod, known limit)
+  in the follow-ups list and every design matter in the design queue, each with the PR number. Where those lists
+  live: [`docs/7_operate/architect-handoff.md`](docs/7_operate/architect-handoff.md).
+- **The state is updated at every merge, not at handoff.** On merge: tick the unit in the unit status (with its merge
+  date), move its design questions to the design queue and its unfixed notes to follow-ups, and update anything
+  applied in `docs/PROJECT_STATE.md`'s CURRENT STATUS block. A handoff then checks rather than gathers.
+- **An Architect session hands off only through the `architect-handoff` skill**
+  ([`.claude/skills/architect-handoff/SKILL.md`](.claude/skills/architect-handoff/SKILL.md)): every step's "Done when"
+  checked, and a fresh cold read until its verdict is "ready". Start it at about two-thirds of the context window.
 - Decisions become ADRs in [`docs/2_design/adr/`](docs/2_design/adr/), one per decision. Read them before proposing a
   design change.
 - **Never commit a secret.** Pull secrets from a secrets store at run time.

@@ -2,23 +2,28 @@
 """Gather what an Architect handoff must carry, so "ready" is a command, not a memory.
 
   handoff_gather.py since --last-handoff FILE|YYYY-MM-DD
-      PRs merged or opened since the last handoff.
+      PRs merged or opened since the last handoff, and those still open.
   handoff_gather.py extract --last-handoff FILE|YYYY-MM-DD
-      The items in those PRs' bodies and comments, under the headings the settings name.
+      The items in those PRs' bodies, comments and reviews, under the headings the settings name.
   handoff_gather.py diff --last-handoff FILE|YYYY-MM-DD
       Each item not yet in the design queue, the follow-ups list or the not-ours list.
   handoff_gather.py inflight
-      Workflow runs, open PRs and worktrees, in the handoff's "In flight" shape.
+      Unfinished workflow runs (running, queued or waiting for approval), open PRs and worktrees,
+      in the handoff's "In flight" shape.
   handoff_gather.py --self-test
       Offline: proves the parsing and the matching.
 
 Common options: --settings (default docs/7_operate/architect-handoff.md); --root (default: the git
 top level); --prs-json FILE (read PRs from a file instead of GitHub: a list of objects with repo,
-number, title, body, state, createdAt, mergedAt and optional comments).
+number, title, body, state, createdAt, mergedAt and optional comments and reviews).
 
 The settings page is a Markdown table (| setting | value |). This script reads the rows "Repos",
 "Design queue", "Follow-ups", "Not ours" and "PR headings"; the other rows are for the person and
 the skill.
+
+A section runs to the next heading of its own kind or a bigger one, a rule or a footer line, so a
+bold lead-in, a "Left out:" line or a smaller heading inside it hides nothing. When it's unclear
+whether something is an item, it is one. Line comments on a PR's diff are not read.
 
 An item counts as logged when a line (a table row, or a bullet with its continuation) in one of
 the lists names its PR and shares at least two of its longer words with it, or says "all items"
@@ -47,9 +52,18 @@ DEFAULT_LISTS = {"design queue": ["docs/8_issues/design-queue.md"],
                  "follow-ups": ["docs/8_issues/follow-ups.md"],
                  "not ours": ["docs/8_issues/not-ours.md"]}
 NONE = {"none", "nothing", "n/a", "na", "none.", "no", "-", "none this time", "nothing to note"}
+# "None" and a few words that add nothing. "None of the alarms fire" is a finding.
+SAYS_NONE = re.compile(r"(?:none|nothing|n/a)\W*(?:this time|to note|found|known|yet|here|so far|"
+                       r"for this pr|in this pr|\(.*\))?")
 STOP = {"about", "after", "again", "being", "could", "every", "first", "their", "there", "these",
         "thing", "those", "where", "which", "while", "would", "should", "still", "other", "under",
-        "until", "before", "because", "between", "without", "within", "doesn", "isn't", "can't"}
+        "until", "before", "because", "between", "without", "within", "doesn", "isn't", "can't",
+        "the", "and", "for", "but", "not", "are", "was", "has", "had", "its", "one", "this", "that",
+        "with", "from", "have", "when", "only", "into", "none"}
+# Split so that configure.py doesn't count this script as a page with a blank to fill in.
+UNFILLED = "[" + "FILL"
+PR_LIMIT = 300
+UNFINISHED = ["in_progress", "queued", "waiting", "pending", "requested"]
 DATE = re.compile(r"\b(20\d\d-\d\d-\d\d)\b")
 BULLET = re.compile(r"^(\s*)(?:[-*•]|\d+[.)])\s+(.*\S)\s*$")
 HASH_HEADING = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
@@ -79,7 +93,7 @@ def table_rows(text: str) -> dict[str, str]:
 
 def values(cell: str) -> list[str]:
     """Items in a settings cell: its code spans if it has any, else its comma-separated parts."""
-    if "[FILL" in cell:
+    if UNFILLED in cell:
         return []
     spans = re.findall(r"`([^`]+)`", cell)
     parts = spans or [p.strip() for p in re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cell).split(",")]
@@ -152,16 +166,22 @@ def default_repo(root: Path) -> list[tuple[str, str | None]]:
 
 
 def fetch_prs(repos: list[tuple[str, str | None]], since: str) -> list[dict]:
-    fields = "number,title,body,state,createdAt,mergedAt,url,comments"
+    fields = "number,title,body,state,createdAt,mergedAt,url,comments,reviews"
     prs = []
     for repo, _label in repos:
-        for pr in gh_json(["pr", "list", "--repo", repo, "--state", "all", "--limit", "300",
-                           "--search", f"updated:>={since}", "--json", fields]):
-            prs.append(dict(pr, repo=repo))
+        found = gh_json(["pr", "list", "--repo", repo, "--state", "all", "--limit", str(PR_LIMIT),
+                         "--search", f"updated:>={since}", "--json", fields])
+        if len(found) >= PR_LIMIT:
+            raise Usage(f"{repo} has {PR_LIMIT} or more PRs updated since {since}, so some would "
+                        "be missed; use a later date")
+        prs += [dict(pr, repo=repo) for pr in found]
     return prs
 
 
 def in_window(pr: dict, since: str) -> bool:
+    """Merged or opened since then, or still open: an older open PR can have new findings."""
+    if (pr.get("state") or "").upper() == "OPEN":
+        return True
     return (pr.get("mergedAt") or "")[:10] >= since or (pr.get("createdAt") or "")[:10] >= since
 
 
@@ -179,82 +199,139 @@ def load_prs(a, settings: dict, root: Path) -> tuple[list[dict], str]:
 
 # --- extracting items ----------------------------------------------------------------------------
 
-def heading_text(line: str) -> tuple[str | None, str]:
-    """(heading text, rest of the line) if the line is a heading of any of the three kinds."""
+def heading_of(line: str) -> tuple[str, str, int] | None:
+    """(heading, rest of the line, rank) if the line can be a heading. The lower the rank, the
+    bigger the heading: 1-6 for # to ######, then **Bold** or "Word:" alone on a line, then a bold
+    lead-in with text after it."""
     s = line.strip()
     m = HASH_HEADING.match(s)
     if m:
-        return m.group(1), ""
+        return m.group(1), "", len(s) - len(s.lstrip("#"))
     m = BOLD_HEADING.match(s)
-    if m and not BULLET.match(line):
-        return m.group(1).rstrip(":"), m.group(2)
+    if m:
+        return m.group(1).rstrip(":"), m.group(2), 9 if m.group(2) else 7
     m = COLON_HEADING.match(s)
     if m:
-        return m.group(1), ""
-    return None, ""
+        return m.group(1), "", 8
+    return None
 
 
 def matches(heading: str, wanted: list[str]) -> bool:
-    h = re.sub(r"[^a-z ]", "", heading.lower()).strip()
-    return any(h.startswith(re.sub(r"[^a-z ]", "", w.lower()).strip()) for w in wanted)
+    """Whether a heading starts with a wanted one: "Follow ups" and "Design question" count too."""
+    def squash(text: str) -> str:
+        return re.sub(r"[^a-z]", "", text.lower())
+    return any(squash(heading).startswith(squash(w).rstrip("s")) for w in wanted)
+
+
+def fenced(lines: list[str]) -> set[int]:
+    """The line numbers inside closed code fences (fence lines too): never headings."""
+    inside: set[int] = set()
+    start = None
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith(("```", "~~~")):
+            if start is None:
+                start = i
+            else:
+                inside.update(range(start, i + 1))
+                start = None
+    return inside
 
 
 def is_none(text: str) -> bool:
-    """An item that says there's nothing, or is only a note in brackets."""
+    """An item that only says there's nothing."""
     t = re.sub(r"[*_`]", "", text).strip().lower().rstrip(".")
-    return (t in NONE or t.startswith("none ") and len(t) < 40
-            or t.startswith("(") and t.endswith(")") and t.count("(") == 1)
+    return t in NONE or bool(SAYS_NONE.fullmatch(t))
+
+
+def is_hint(text: str) -> bool:
+    """A paragraph wholly in one pair of brackets: the PR template's hints."""
+    t = text.strip()
+    return t.startswith("(") and t.endswith(")") and t.count("(") == 1
 
 
 def extract(text: str, wanted: list[str]) -> list[str]:
-    """Items under the wanted headings: each bullet (with its indented lines), or each paragraph."""
+    """Items under the wanted headings: each bullet (with its indented lines), or each paragraph.
+    A smaller heading inside a section is an item only when nothing follows it."""
     items: list[str] = []
-    inside = False
+    rank = 0  # the current section's heading rank; 0 = outside the wanted sections
     current: list[str] | None = None
+    bullet = False
+    lead = ""  # a smaller heading, until an item follows it
 
     def close():
-        nonlocal current
+        nonlocal current, lead
         if current:
             item = " ".join(x.strip() for x in current).strip()
-            if item and not is_none(item):
+            if item and not is_none(item) and (bullet or not is_hint(item)):
                 items.append(item)
+            lead = ""
         current = None
 
-    for line in (text or "").splitlines():
+    def close_lead():
+        nonlocal lead
+        close()
+        if lead:
+            items.append(lead)
+        lead = ""
+
+    lines = (text or "").splitlines()
+    code = fenced(lines)
+    for i, line in enumerate(lines):
+        if i in code:
+            if rank:
+                current = [*(current or []), line]
+            continue
         if SECTION_END.match(line):
-            close()
-            inside = False
-            continue
-        heading, rest = heading_text(line)
-        if heading is not None:
-            close()
-            inside = matches(heading, wanted)
-            if inside and rest.strip():
-                current = [rest]
-                close()
-            continue
-        if not inside:
+            close_lead()
+            rank = 0
             continue
         b = BULLET.match(line)
-        if b and len(b.group(1)) < 2:
+        indented = current is not None and line[:1] in " \t" and len(line) - len(line.lstrip()) >= 2
+        h = None if b or indented else heading_of(line)
+        if h and matches(h[0], wanted):
+            close_lead()
+            rank = h[2]
+            if h[1].strip():
+                current, bullet = [h[1]], True
+                close()
+        elif h and rank and h[2] <= rank:
+            close_lead()
+            rank = 0
+        elif not rank:
+            continue
+        elif h and not h[1] and not (h[2] == 8 and current):
+            close_lead()
+            lead = h[0]
+        elif b and (len(b.group(1)) < 2 or current is None):
             close()
-            current = [b.group(2)]
+            current, bullet = [b.group(2)], True
         elif not line.strip():
             close()
-        elif current is not None:
+        elif current is not None and (not h or h[2] == 8):
             current.append(line)
         else:
-            current = [line]
-    close()
+            close()
+            current, bullet = [line], False
+    close_lead()
     return items
 
 
+def texts_of(pr: dict) -> list[tuple[str, str]]:
+    """(where, text) for the PR's body, its comments and its reviews."""
+    out = [("body", pr.get("body") or "")]
+    for kind in ("comment", "review"):
+        out += [(kind, c.get("body") or "") for c in pr.get(kind + "s") or []]
+    return out
+
+
 def has_headings(pr: dict, wanted: list[str]) -> bool:
-    """Whether the PR's body or any comment has one of the wanted headings (with items or not)."""
-    for text in [pr.get("body") or ""] + [c.get("body") or "" for c in pr.get("comments") or []]:
-        for line in text.splitlines():
-            heading, _ = heading_text(line)
-            if heading is not None and matches(heading, wanted):
+    """Whether the PR's body, a comment or a review has a wanted heading (with items or not)."""
+    for _where, text in texts_of(pr):
+        lines = text.splitlines()
+        code = fenced(lines)
+        for i, line in enumerate(lines):
+            h = None if i in code or BULLET.match(line) else heading_of(line)
+            if h and matches(h[0], wanted):
                 return True
     return False
 
@@ -271,10 +348,8 @@ def some(labels: list[str], limit: int = 20) -> str:
 
 
 def pr_items(pr: dict, wanted: list[str]) -> list[dict]:
-    texts = [("body", pr.get("body") or "")]
-    texts += [("comment", c.get("body") or "") for c in pr.get("comments") or []]
     out = []
-    for source, text in texts:
+    for source, text in texts_of(pr):
         for item in extract(text, wanted):
             out.append({"repo": pr.get("repo", ""), "number": pr["number"], "source": source,
                         "item": item})
@@ -301,10 +376,10 @@ def entries(text: str) -> list[str]:
     return out
 
 
-def words(text: str) -> set[str]:
+def words(text: str, size: int = 5) -> set[str]:
     plain = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     return {w for w in re.findall(r"[a-z0-9][a-z0-9_.-]*[a-z0-9]", plain.lower())
-            if len(w) >= 5 and w not in STOP and not w.isdigit()}
+            if len(w) >= size and w not in STOP and not w.isdigit()}
 
 
 def names_pr(entry: str, repo: str, number: int, labels: dict[str, str | None],
@@ -326,11 +401,15 @@ def names_pr(entry: str, repo: str, number: int, labels: dict[str, str | None],
 
 
 def logged(item: dict, lists: list[str], labels: dict[str, str | None], primary: str) -> bool:
-    want = words(item["item"])
+    """Named and described in one line. A short item ("the load test") is matched on its shorter
+    words; one with no words to match needs "all items"."""
+    size = 5 if len(words(item["item"])) >= 2 else 3
+    want = words(item["item"], size)
+    need = max(1, min(2, len(want)))
     for entry in lists:
         if not names_pr(entry, item["repo"], item["number"], labels, primary):
             continue
-        if "all items" in entry.lower() or len(want & words(entry)) >= min(2, len(want)):
+        if "all items" in entry.lower() or len(want & words(entry, size)) >= need:
             return True
     return False
 
@@ -357,7 +436,7 @@ def label_of(pr: dict, labels: dict[str, str | None], primary: str) -> str:
 
 
 def cmd_since(prs: list[dict], since: str, labels, primary) -> int:
-    print(f"PRs merged or opened since {since}: {len(prs)}")
+    print(f"PRs merged or opened since {since}, or still open: {len(prs)}")
     for pr in prs:
         when = f"merged {pr['mergedAt'][:10]}" if pr.get("mergedAt") else \
             f"{(pr.get('state') or 'open').lower()}, opened {(pr.get('createdAt') or '')[:10]}"
@@ -413,17 +492,24 @@ def cmd_inflight(settings, root: Path) -> int:
     print("## In flight\n")
     runs, prs = [], []
     for repo, _label in repos:
-        for r in gh_json(["run", "list", "--repo", repo, "--status", "in_progress", "--json",
-                          "name,headBranch,url"]):
-            runs.append(f"{repo}: {r['name']} on `{r['headBranch']}` ({r['url']})")
-        for p in gh_json(["pr", "list", "--repo", repo, "--state", "open", "--json",
-                          "number,title,headRefName,isDraft"]):
+        seen = set()  # a run can change status between two calls
+        for status in UNFINISHED:
+            for r in gh_json(["run", "list", "--repo", repo, "--status", status, "--limit", "100",
+                              "--json", "name,headBranch,url"]):
+                if r["url"] not in seen:
+                    seen.add(r["url"])
+                    runs.append(f"{repo}: {r['name']} on `{r['headBranch']}`, "
+                                f"{status.replace('_', ' ')} ({r['url']})")
+        for p in gh_json(["pr", "list", "--repo", repo, "--state", "open", "--limit", "100",
+                          "--json", "number,title,headRefName,isDraft"]):
             draft = " (draft)" if p.get("isDraft") else ""
             prs.append(f"{repo} #{p['number']}{draft}: {p['title']} (`{p['headRefName']}`)")
     wt = subprocess.run(["git", "-C", str(root), "worktree", "list"], capture_output=True,
                         text=True)
-    trees = wt.stdout.strip().splitlines()[1:] if wt.returncode == 0 else []
-    for title, rows in (("Workflow runs in progress", runs), ("Open PRs", prs),
+    if wt.returncode != 0:
+        raise Usage(f"git worktree list failed in {root}: {wt.stderr.strip()[:300]}")
+    trees = wt.stdout.strip().splitlines()[1:]
+    for title, rows in (("Workflow runs not finished", runs), ("Open PRs", prs),
                         ("Worktrees besides the main one", trees)):
         print(f"- **{title}:** {'none' if not rows else ''}")
         for row in rows:
@@ -466,14 +552,40 @@ def self_test() -> int:
     assert "second fixture" in items[2], items
     assert extract("## Design questions\nNone.\n", DEFAULT_HEADINGS) == []
     assert extract("Design questions:\n- one real question here about queues\n", DEFAULT_HEADINGS)
+    # Shapes that once hid findings: each must give these items, no fewer.
+    for text, want in (
+        ("## Design questions\n\n**Retry count.** Two or three?\n\n**Timeouts.** Which wins?\n",
+         ["**Retry count.** Two or three?", "**Timeouts.** Which wins?"]),
+        ("## Not done\nLeft out:\n- the load test\n- the soak test\n",
+         ["the load test", "the soak test"]),
+        ("## Design questions\n### Retries\n- three or two?\n### Which queue?\n## Evidence\n- x\n",
+         ["three or two?", "Which queue?"]),
+        ("## Known limit\n- None of the alarms fire\n- None (docs only)\n- None yet.\n",
+         ["None of the alarms fire"]),
+        ("## Marginal\n(A hint.)\n- (flaky on the slow runner)\n", ["(flaky on the slow runner)"]),
+        ("## Not done\n- Retries\n  **Built as:** two\n- Alarms\n",
+         ["Retries **Built as:** two", "Alarms"]),
+        ("## Not done\n- output:\n```\n# a comment\n---\n```\n- another\n",
+         ["output: ``` # a comment --- ```", "another"]),
+        ("**Unfixed notes**\n- nit: a name\n\n**Evidence**\n- ran it\n", ["nit: a name"]),
+        ("**Known limit:** no alarm\n**Tests:** all pass\n", ["no alarm"]),
+        ("### Follow ups\n- one\n## Design question\n- two\n", ["one", "two"]),
+        ("```\n## Known limit\n- an example\n```\n", []),
+    ):
+        got = extract(text, DEFAULT_HEADINGS)
+        assert got == want, (text, got)
+    short = {"repo": "o/a", "number": 5, "item": "the load test"}
+    for line, want_logged in (("- #5: something else", False), ("- #5: load test, next", True),
+                              ("- #5: all items", True)):
+        assert logged(short, [line], {"o/a": None}, "o/a") == want_logged, line
     settings_text = """| setting | value |
 |---|---|
 | Repos to check | `o/main`, `o/kit (kit)` |
 | Design queue | `docs/dq.md` |
 | Follow-ups | `docs/follow-ups-*.md` |
-| Not ours | [FILL: path] |
+| Not ours | NOT_FILLED |
 | PR headings | Design questions, Known limit |
-"""
+""".replace("NOT_FILLED", UNFILLED + ": path]")
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         (root / "s.md").write_text(settings_text, encoding="utf-8")
@@ -518,7 +630,9 @@ def self_test() -> int:
         assert has_headings({"body": "x", "comments": [{"body": "**Known limit:** none"}]},
                             s["headings"]), "a heading with only None still counts as present"
         assert some(["#1", "#2", "#3"], 2) == "#1, #2 and 1 more"
+        assert has_headings({"reviews": [{"body": "**Unfixed notes**\n- a"}]}, DEFAULT_HEADINGS)
         assert in_window({"mergedAt": "2026-01-05T00:00:00Z"}, "2026-01-01")
+        assert in_window({"createdAt": "2025-12-01", "state": "OPEN"}, "2026-01-01"), "still open"
         assert not in_window({"createdAt": "2025-12-01", "mergedAt": None}, "2026-01-01")
     print("handoff_gather.py self-test: OK")
     return 0

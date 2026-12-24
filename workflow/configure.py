@@ -61,7 +61,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-VERSION = "0.13.0"
+VERSION = "0.14.0"
 HERE = Path(__file__).resolve().parent
 LAYERS = HERE / "layers"
 MANIFEST = ".ai-workflow.json"
@@ -365,6 +365,11 @@ def layer_id(spec: dict) -> str:
 CORE_COMPANIONS = {
     "scripts/check-links.py": ["scripts/check-links.allow"],
     "scripts/plain_language_scan.py": ["scripts/plain_language_patterns.txt"],
+    ".claude/skills/architect-handoff/SKILL.md": [
+        ".claude/skills/architect-handoff/scripts/handoff_gather.py",
+        ".claude/skills/architect-handoff/scripts/test_handoff_gather.py",
+        "docs/7_operate/architect-handoff.md", "docs/8_issues/design-queue.md",
+        "docs/8_issues/follow-ups.md", "docs/8_issues/not-ours.md", ".github/pull_request_template.md"],
 }
 MANAGED_BLOCK = re.compile(r"<!-- ai-workflow:managed:begin.*?<!-- ai-workflow:managed:end -->\n?", re.S)
 MD_LINK = re.compile(r"\[([^\]]*)\]\(([^)#\s]+)(#[^)\s]*)?\)")
@@ -554,8 +559,9 @@ def file_origin(manifest: dict, rel: str) -> dict:
         if rel in a.get("files_written", []):
             return {"commit": a["workflow_commit"], "date": date, "layers": a.get("layers", []), "how": "add"}
     removed = [r["layer"] for r in manifest.get("removed_layers", [])]
+    added = [i for a in manifest.get("additions", []) for i in a.get("layers", [])]
     return {"commit": manifest.get("workflow_commit", ""), "date": manifest.get("configured") or "",
-            "layers": manifest.get("layers", []), "removed": removed, "how": "new"}
+            "layers": manifest.get("layers", []), "removed": removed, "added": added, "how": "new"}
 
 
 def layer_sets(origin: dict, entry_layer: str) -> list[list[str]]:
@@ -570,6 +576,10 @@ def layer_sets(origin: dict, entry_layer: str) -> list[list[str]]:
         packs = [i for i in ids if not i.startswith("overlays/")]
         sets.append(packs + removed + [i for i in ids if i.startswith("overlays/")])
         sets.append(ids + removed)
+    added = origin.get("added", [])
+    if added:  # the layers `new` wrote with: `add` puts its packs after them, so try each shorter list. An
+        # addition also names packs the repo already had (one it requires), so its own list can't say which.
+        sets += [ids[:n] for n in range(len(ids) - 1, 0, -1)]
     sets.append(["core"])
     return sets
 

@@ -15,6 +15,11 @@
     "scripts/plain_language_patterns.txt",
     "docs/7_operate/people.md",
     "docs/7_operate/standing-approvals.md",
-    "scripts/README.md"
+    "scripts/README.md",
+    "docs/7_operate/architect-handoff.md",
+    "docs/8_issues/design-queue.md",
+    "docs/8_issues/follow-ups.md",
+    "docs/8_issues/not-ours.md",
+    ".github/pull_request_template.md"
   ]
 }

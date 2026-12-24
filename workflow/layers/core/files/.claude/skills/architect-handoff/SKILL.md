@@ -34,8 +34,8 @@ Where that page and this one differ, the page wins.
 The script: `python3 .claude/skills/architect-handoff/scripts/handoff_gather.py <command> --last-handoff <file>`,
 where `<file>` is the previous `docs/_handoffs/architect-*.md` (or its date).
 
-1. **Nothing runs unseen.** Run `handoff_gather.py inflight`: workflow runs in progress, open PRs and worktrees, in the
-   handoff's shape. Remove each worktree no one needs; name each kept one and why. Name every background agent still
+1. **Nothing runs unseen.** Run `handoff_gather.py inflight`: workflow runs not finished (running, queued or waiting
+   for someone's approval), open PRs and worktrees, in the handoff's shape. Remove each worktree no one needs; name each kept one and why. Name every background agent still
    running, with what it's doing and where its result goes, or say none.
    **Done when:** the handoff's "In flight" section matches `inflight`'s output and the agents you know of.
 
@@ -47,6 +47,7 @@ where `<file>` is the previous `docs/_handoffs/architect-*.md` (or its date).
    Cite the PR in each line ("PR #12", or "<label> #12" for another repo). Review reports that reached you only as
    messages count too: if one isn't posted on its PR, post it, then log its notes. **The script only sees items under
    the headings it knows:** for each PR it lists as having none of them, read its body and review comments by hand.
+   It reads PR bodies, comments and reviews, but **not line comments on the diff**: read those by hand too.
    **Done when:** `handoff_gather.py diff` exits 0.
 
 3. **Every decision is written down.** Each decision said this session goes in the decision log in the decider's
